@@ -1,0 +1,142 @@
+// Generates SYNTHETIC real-layout fixtures: invented content ("ECE 0000 Fixture Course") that reproduces
+// layout traits seen in real syllabus PDFs (repeated header/footer, table cells at separate x positions,
+// superscript ordinals drawn as separate smaller raised items, labels and values on separate lines).
+// Run: npm run gen:real-layout
+import { PDFDocument, StandardFonts, type PDFFont, type PDFPage } from 'pdf-lib';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const BANNER = 'SYNTHETIC FIXTURE - invented content, not a real syllabus';
+const HEADER = 'Rev A - Fall 2024 Syllabus: 08/09/2024';
+const SIZE = 11;
+const SUP_SIZE = 7;
+const SUP_RAISE = 4.5;
+
+/** A segment is drawn at an absolute x when given, otherwise right after the previous segment. */
+interface Seg { t: string; x?: number; sup?: boolean }
+type Row = Seg[];
+const s = (t: string, x?: number): Seg => ({ t, x });
+const sup = (t: string): Seg => ({ t, sup: true });
+const plain = (t: string): Row => [s(t, 50)];
+
+function drawRow(page: PDFPage, font: PDFFont, y: number, row: Row): void {
+  let cursor = 50;
+  for (const seg of row) {
+    const x = seg.x ?? cursor;
+    const size = seg.sup ? SUP_SIZE : SIZE;
+    if (seg.t !== '') page.drawText(seg.t, { x, y: seg.sup ? y + SUP_RAISE : y, size, font });
+    cursor = x + font.widthOfTextAtSize(seg.t, size);
+  }
+}
+
+async function render(pages: Row[][]): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  for (const rows of pages) {
+    const page = doc.addPage([612, 792]);
+    drawRow(page, font, 760, plain(HEADER));
+    rows.forEach((r, i) => drawRow(page, font, 730 - i * 20, r));
+    drawRow(page, font, 30, plain(HEADER));
+  }
+  doc.setTitle(BANNER);
+  return doc.save();
+}
+
+const multiLayout: Row[][] = [
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course'),
+    plain('Course Information'),
+    [s('Instructor', 50), s('Dr. Placeholder', 300)],
+    [s('Final Exam', 50)],
+    [s('date and time', 50)],
+    [s('Exam Date: December 16', 300), sup('th')],
+    [s(',', 300)],
+    [s('2025', 300)],
+    [s('Midterm-I during', 50)],
+    [s('class hour October 2', 300), sup('nd')],
+    [s('Midterm-II during', 50)],
+    [s('class hour November 6', 300), sup('th')],
+    [s('Final (classroom)', 50), s('December 16', 300), sup('th'), s(', 2024')],
+  ],
+  [
+    plain('Course Policies'),
+    plain('Students are expected to attend class and to submit their own work.'),
+    plain('Office hours are by appointment and posted on the course site.'),
+    plain('Please consult the schedule on the next page before planning your term'),
+  ],
+  [
+    plain('Examination Dates'),
+    [s('Midterm Exam 1 (September 27', 50), sup('th'), s(')')],
+    [s('Midterm Exam 2 (November 1', 50), sup('st'), s(')')],
+    [s('Final Exam (December 8', 50), sup('th'), s(') (Non-Cumulative)')],
+    plain('Section 1'),
+    [s('Topic', 50), s('Number of Lectures (Tentative)', 300)],
+    [s('1. Crystalline Structures', 50), s('2', 500)],
+    [s('2. Defects and Diffusion', 50), s('3', 500)],
+    [s('3. Phase Diagrams', 50), s('4', 500)],
+    plain('VI. GRADING POLICY'),
+    [s('Homework (submit online)', 50), s('10%', 400)],
+    [s('Midterm-I', 50), s('30%', 400)],
+    [s('Midterm-II', 50), s('30%', 400)],
+    [s('Final', 50), s('30%', 400)],
+    [s('Total', 50), s('100%', 400)],
+  ],
+  [
+    plain('Grading Notes'),
+    plain('Home Work (Please Read): (10%)'),
+    plain('Attendance: (0%)'),
+    plain('Exams (Please read): (90% = Midterm-I 30%+ Midterm-II 30%+Final 30%)'),
+    [s('(October 2', 50), sup('nd'), s(' for Midterm-I; November 6'), sup('th')],
+    [s('for Midterm-II; December 16', 50), sup('th'), s(' Final.')],
+  ],
+];
+
+const formatsLayout: Row[][] = [
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, date and weight formats'),
+    plain('Grading Breakdown'),
+    plain('Homework'),
+    plain('10%'),
+    plain('Quizzes'),
+    plain('20%'),
+    plain('Project'),
+    plain('30%'),
+    plain('Exams'),
+    plain('40%'),
+  ],
+  [
+    plain('Dates'),
+    plain('Quiz 1 is due March 3.'),
+    plain('Project report is due 3rd March.'),
+    plain('Lab 2 is due 03/03/2026.'),
+    plain('Midterm Exam on March 3'),
+    plain('Midterm Exam rescheduled to 4 March'),
+    plain('Final Exam 03/03/2026'),
+    plain('Final Exam: March 3'),
+  ],
+];
+
+// Column layout: all labels, then all percents. The extractor must not pair them by position.
+const columnLayout: Row[][] = [
+  [
+    plain(BANNER),
+    plain('Grading Breakdown'),
+    plain('Homework'),
+    plain('Quizzes'),
+    plain('10%'),
+    plain('20%'),
+  ],
+];
+
+async function main() {
+  mkdirSync('tests/fixtures', { recursive: true });
+  const files: [string, Row[][]][] = [
+    ['REAL-LAYOUT-SYNTHETIC-syllabus', multiLayout],
+    ['REAL-LAYOUT-SYNTHETIC-formats', formatsLayout],
+    ['REAL-LAYOUT-SYNTHETIC-columns', columnLayout],
+  ];
+  for (const [name, pages] of files) writeFileSync(`tests/fixtures/${name}.pdf`, await render(pages));
+  console.log(`wrote ${files.length} fixtures`);
+}
+main();

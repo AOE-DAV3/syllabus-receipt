@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "gen:samples": "tsx scripts/gen-samples.ts",
+    "gen:real-layout": "tsx scripts/gen-real-layout.ts",
     "score": "tsx scripts/score.ts"
   },
   "keywords": [],
