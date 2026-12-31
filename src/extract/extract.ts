@@ -723,6 +723,14 @@ function widenDates(page: IngestedDoc['pages'][number], covered: Set<number>, da
     });
     if (left.length > 0) {
       if (distinct(left) > 1) { out.push(ambiguous(left)); return; }
+      // A label on an earlier line, then this date-only line, then another date-only line: the label may own either.
+      if (sL === eL && leftFrom < starts[sL] && dateOnly(sL) && sL + 1 < lines.length && quoteable(sL + 1) && dateOnly(sL + 1)) {
+        out.push({
+          id: `${page.page}:${lines[sL].n}:d${mi}`, ...base, field_type: 'due_date',
+          abstain: { value: d.text, reason: 'AMBIGUOUS', scope: 'a label line is followed by two date-only lines; either date could belong to the label' },
+        });
+        return;
+      }
       qs = leftFrom + left[left.length - 1].start;
     } else {
       // Right context: rest of this clause, continuing onto a lower-case continuation line without dates or percentages.

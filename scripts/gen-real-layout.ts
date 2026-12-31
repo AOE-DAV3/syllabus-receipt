@@ -460,6 +460,31 @@ const columnScheduleLayout: Row[][] = [
   ],
 ];
 
+// Date rows: a label and its date in adjacent table cells (same line, cells at separate x) or on adjacent lines
+// (label line directly followed by a date-only line), plus a block of two labels then two dates.
+const dateRowsLayout: Row[][] = [
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, date rows'),
+    plain('Important Dates'),
+    [s('Quiz 3', 50), s('Oct 2', 250)],
+    [s('Final Exam', 50), s('Dec 12', 250)],
+    plain('Midterm 1'),
+    plain('Oct 9'),
+    plain('Quiz 4'),
+    plain('Nov 6'),
+  ],
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, date blocks'),
+    plain('Make-up Dates'),
+    plain('Quiz 7'),
+    plain('Quiz 8'),
+    plain('Mar 3'),
+    plain('Mar 10'),
+  ],
+];
+
 async function main() {
   mkdirSync('tests/fixtures', { recursive: true });
   const files: [string, Row[][]][] = [
@@ -477,6 +502,7 @@ async function main() {
     ['REAL-LAYOUT-SYNTHETIC-corroboration', corroborationLayout],
     ['REAL-LAYOUT-SYNTHETIC-corroboration-labels', corroborationLabelsLayout],
     ['REAL-LAYOUT-SYNTHETIC-component-total', componentTotalLayout],
+    ['REAL-LAYOUT-SYNTHETIC-date-rows', dateRowsLayout],
   ];
   for (const [name, pages] of files) writeFileSync(`tests/fixtures/${name}.pdf`, await render(pages));
   console.log(`wrote ${files.length} fixtures`);
