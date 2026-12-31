@@ -390,6 +390,24 @@ const corroborationLabelsLayout: Row[][] = [
   ],
 ];
 
+// A component line and a total line under one label (e.g. "Quizzes: 17 percent" and "Quizzes: 37 percent in total"),
+// and a plain same-label pair with no marker that is a genuine contradiction. Mimics a syllabus whose grading
+// table gives a subtotal that differs from the per-part figure elsewhere.
+const componentTotalLayout: Row[][] = [
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course'),
+    plain('GRADING'),
+    plain('Quizzes: 17 percent'),
+    plain('Homework: 10 percent'),
+  ],
+  [
+    plain('GRADING SUMMARY of components'),
+    plain('Quizzes: 37 percent in total'),
+    plain('Homework: 15 percent'),
+  ],
+];
+
 async function main() {
   mkdirSync('tests/fixtures', { recursive: true });
   const files: [string, Row[][]][] = [
@@ -405,6 +423,7 @@ async function main() {
     ['REAL-LAYOUT-SYNTHETIC-label-window-gap', labelWindowGapLayout],
     ['REAL-LAYOUT-SYNTHETIC-corroboration', corroborationLayout],
     ['REAL-LAYOUT-SYNTHETIC-corroboration-labels', corroborationLabelsLayout],
+    ['REAL-LAYOUT-SYNTHETIC-component-total', componentTotalLayout],
   ];
   for (const [name, pages] of files) writeFileSync(`tests/fixtures/${name}.pdf`, await render(pages));
   console.log(`wrote ${files.length} fixtures`);

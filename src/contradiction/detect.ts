@@ -1,7 +1,7 @@
 import type { ContradictedReceipt, Evidence, LogEntry } from '../store/receipt';
 import type { ReceiptStore } from '../store/store';
 import { isVerified } from '../verify/verify';
-import { parseDate, parseTopic, parseWeight } from './parse';
+import { hasComponentMarker, parseDate, parseTopic, parseWeight } from './parse';
 
 /**
  * Conservative contradiction identity. Two receipts are compared only if all hold:
@@ -12,6 +12,7 @@ import { parseDate, parseTopic, parseWeight } from './parse';
  * Then, by field type:
  *  - weight: numbers differ, and basis is unstated on both sides or stated identically on both.
  *    Stated vs unstated basis, or two different stated bases, is not a contradiction.
+ *    Either quote carrying a total/component/basis marker (see hasComponentMarker) is not a contradiction.
  *  - date: both carry a year and (month, day, year) differ, or neither carries a year and (month, day)
  *    differ. A year-less date vs a year-ful one is a precision difference and never a contradiction.
  *  - topic: normalised topics differ and neither contains the other (containment is a precision difference).
@@ -21,23 +22,23 @@ import { parseDate, parseTopic, parseWeight } from './parse';
  */
 export const COMPARED_FIELD_TYPES = ['assessment_weight', 'due_date', 'topic'] as const;
 
-interface Item { entry: LogEntry; ev: Evidence; field_type: string; label: string; key: string }
+interface Item { entry: LogEntry; ev: Evidence; field_type: string; label: string; key: string; marked: boolean }
 export interface ContradictionPair { a: LogEntry; b: LogEntry; field_type: string; label: string }
 
-function describe(entry: LogEntry): { label: string; key: string } | null {
+function describe(entry: LogEntry): { label: string; key: string; marked: boolean } | null {
   const r = entry.receipt;
   if (!isVerified(r)) return null;
   if (r.field_type === 'assessment_weight') {
     const w = parseWeight(r.quote_text);
-    return w && w.label ? { label: w.label, key: `${w.number}|${w.basis ?? ''}` } : null;
+    return w && w.label ? { label: w.label, key: `${w.number}|${w.basis ?? ''}`, marked: hasComponentMarker(r.quote_text) } : null;
   }
   if (r.field_type === 'due_date') {
     const d = parseDate(r.quote_text);
-    return d && d.label ? { label: d.label, key: `${d.month}/${d.day}/${d.year ?? ''}` } : null;
+    return d && d.label ? { label: d.label, key: `${d.month}/${d.day}/${d.year ?? ''}`, marked: false } : null;
   }
   if (r.field_type === 'topic') {
     const t = parseTopic(r.quote_text);
-    return t ? { label: t.label, key: t.topic } : null;
+    return t ? { label: t.label, key: t.topic, marked: false } : null;
   }
   return null;
 }
@@ -79,6 +80,7 @@ export function detectContradictions(entries: readonly LogEntry[]): Contradictio
       if (x.entry.doc_sha256 !== y.entry.doc_sha256) continue;
       if (x.field_type !== y.field_type || x.label !== y.label) continue;
       if (loc(x.ev) === loc(y.ev)) continue;
+      if (x.marked || y.marked) continue; // component vs total: both stand, no contradiction (see hasComponentMarker)
       if (conflicts(x.field_type, x.key, y.key)) pairs.push({ a: x.entry, b: y.entry, field_type: x.field_type, label: x.label });
     }
   }

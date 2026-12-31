@@ -87,3 +87,23 @@ export function parseTopic(quote: string): ParsedTopic | null {
   if (!m) return null;
   return { label: `week ${Number(m[1])}`, topic: m[2].toLowerCase().replace(/[\s.,;:]+$/g, '').replace(/\s+/g, ' ') };
 }
+
+/**
+ * Component vs total guard. A weight quote that carries one of these markers states a subtotal, a per-item share
+ * or a different basis, so a different number under the same label is a different quantity, not a restatement.
+ * Two same-label weights with different numbers are not compared when EITHER quote carries a marker.
+ * Total / subtotal markers: total, subtotal, combined, overall, sum, includes, including, in all, altogether.
+ * Component markers: each, per (item), out of, components, component, "counts as part", "part of".
+ * Different-basis markers: "of the lab", "of the exam component", "of this section", "of the section", "within".
+ * Deliberately absent: "of the final grade" and "of the course grade", which restate the normal basis and would
+ * hide genuine contradictions. Risk: a marker word in an unrelated clause can hide a real contradiction (missed
+ * contradiction, never a false one); that is the conservative direction.
+ */
+const COMPONENT_MARKER = new RegExp(
+  '\\b(?:total|subtotal|combined|overall|sum|includes?|including|in all|altogether|each|per|out of|components?|counts? as part|part of|of the lab|of the exam component|of this section|of the section|within)\\b',
+  'i',
+);
+
+export function hasComponentMarker(quote: string): boolean {
+  return COMPONENT_MARKER.test(quote);
+}
