@@ -45,6 +45,17 @@ describe('view model and sections', () => {
     expect(model.contradictions).toHaveLength(0);
     expect(model.counts.contradicted).toBe(0);
     expect(model.clean.length).toBeGreaterThan(0);
+    expect(model.topics.length).toBeGreaterThan(0);
+  });
+  it('every verified, uncontradicted field in the header is shown in a section', async () => {
+    const { model } = await view('SEEDED-SYNTHETIC-clean-syllabus.pdf');
+    if (!model.ok) throw new Error('model');
+    expect(model.clean.length + model.topics.length).toBe(model.counts.verified);
+    const html = renderToStaticMarkup(<ReceiptView model={model} />);
+    expect(html).toContain('Weekly topics');
+    const topicSection = html.slice(html.indexOf('data-testid="topics"'), html.indexOf('data-testid="contradictions"'));
+    for (const t of model.topics) expect(topicSection).toContain(t.evidence.value.replace(/&/g, '&amp;').replace(/'/g, '&#x27;'));
+    expect((topicSection.match(/<details>/g) ?? []).length).toBe(model.topics.length);
   });
   it('refuses to render when counts do not reconcile', async () => {
     const { entries, res } = await view('SEEDED-SYNTHETIC-contradictions.pdf');

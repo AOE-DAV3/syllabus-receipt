@@ -21,11 +21,12 @@ Everything runs in the browser. There is no server and no network call except fe
 
 ## What the screen shows
 
-One screen, three sections, under a header that reads `Attempted N = verified V + contradicted C + refused R`. If those numbers do not reconcile with each other and with the ledger, the view refuses to render and shows only the mismatch.
+One screen, four sections, under a header that reads `Attempted N = verified V + contradicted C + refused R`. If those numbers do not reconcile with each other and with the ledger, the view refuses to render and shows only the mismatch.
 
 1. **Weights and dates.** Verified, uncontradicted values only, each with an expandable receipt (quote, page, lines) and a header stating the limits.
-2. **Contradiction ledger.** Both quotes, both values, both pages side by side. There is no resolve action.
-3. **Refusal ledger.** Fields that were found but not stated as verified, with a reason code. Styled as a valid result, not an error.
+2. **Weekly topics.** Verified, uncontradicted topics, each with an expandable receipt. Every verified, uncontradicted field counted in the header appears in section 1 or 2, and the view refuses to render if the two disagree.
+3. **Contradiction ledger.** Both quotes, both values, both pages side by side. There is no resolve action.
+4. **Refusal ledger.** Fields that were found but not stated as verified, with a reason code. Styled as a valid result, not an error.
 
 There are no reminders, calendar export, study-time suggestions or edit controls. A test scans the UI source for them.
 
@@ -35,9 +36,9 @@ Modules live in `src/<module>/`. Data flows `ingest -> extract -> verify -> cont
 
 - `ingest`: PDF to pages and numbered lines using pdf.js (legacy build). Rejects non-PDF, encrypted and corrupt files. Pages with no text layer are flagged. No OCR.
 - `extract`: rule-based candidate generator for three field types (assessment weight, due date, topic). It proposes a value plus a quote. It never sets a status.
-- `verify`: the only path to VERIFIED. The quote must appear in the page text as an exact span after NFC, whitespace collapse, curly to straight quotes and hyphen-variant normalisation. Case is kept. Digits and months are never normalised. Otherwise the field is REFUSED with a reason code.
-- `contradiction`: compares verified fields with the same label and field type. Appends CONTRADICTED entries for both sides. Never picks a winner.
-- `store`: append-only log. No update or delete API.
+- `verify`: the only path to VERIFIED. The quote must appear in the page text as an exact span after NFC, whitespace collapse, curly to straight quotes and hyphen-variant normalisation. Case is kept. Digits and months are never normalised. The proposed value must also occur in the quote at token boundaries (`May 1` is not found in "May 12", `5%` is not found in "15%" or "2.5%"). Otherwise the field is REFUSED with a reason code.
+- `contradiction`: compares verified fields with the same label and field type. Dates with a year on both sides, or with no year on both sides, conflict when they differ (year-less dates compare month and day). A year-less date against a year-ful one is a precision difference, not a contradiction. Appends CONTRADICTED entries for both sides. Never picks a winner.
+- `store`: append-only log. No update or delete API. Documents are registered with the store, and `append` and `replay` re-check that every VERIFIED or CONTRADICTED quote is an exact span of the registered document at the stated page and lines, and that the value is a token in the quote. An unregistered document, a fabricated quote or a wrong location throws. `replay(json, docs)` needs the source documents. The check relies on the ingested text the caller registers; the store cannot tell whether that text came from a real PDF, so a caller that registers fabricated pages defeats it.
 - `view` (`src/view`): builds the three sections from ledger entries and re-checks the counts. It must not import `extract`; a test enforces that.
 - `ui` (`src/ui`): React shell, file upload, sample buttons, pdf.js worker setup.
 
@@ -49,7 +50,7 @@ All figures below come from commands run in this repository. The dataset is two 
 
 ```
  Test Files  9 passed (9)
-      Tests  82 passed (82)
+      Tests  96 passed (96)
 ```
 
 `npm run score`, total over `benchmark/seeded` (2 documents):
@@ -77,7 +78,9 @@ Per document: the contradictions PDF gives 41 attempted = 16 verified + 24 contr
 - **The seeded set is synthetic and tuned by construction.** The extractor and detector were built while looking at these documents, so 12 of 12 recall shows the pipeline works on its own test data, not that it generalises. `public/samples` holds copies of `benchmark/seeded`, so the two scored sets are not independent.
 - **Baseline gate caveat.** The naive baseline copies whole lines, so it also passes the zero-unquoted gate. The gate only separates systems that paraphrase. The contradiction recall (12 of 12 against 0 of 12) is the real difference here.
 - **Extractor limits.** It is rule-based and handles only weights, due dates and "Week N topic:" lines. It missed 3 of 31 quotable key fields (course title, instructor, late policy), which are outside its scope. **Correct refusals are 0 of 4**: the late, attendance and office-hours items in the key were never attempted, so they were never refused. The only refusal it issued was `UNLABELLED_VALUE`, on a decoy sentence that is not in the key.
-- **Verification limits.** Spans do not cross pages. Words hyphenated across line ends are not repaired. Year-less dates are verified as written.
+- **Verification limits.** Spans do not cross pages. Words hyphenated across line ends are not repaired. Year-less dates are verified as written. Year-less dates for the same label are compared with each other (`March 3` vs `March 10` is a contradiction), but a year-less date is never compared with a year-ful one.
+- **Repeated sentences are refused.** If the same quote occurs more than once on the page searched (or more than once across the document when the page is wrong), the verifier refuses with `AMBIGUOUS_MATCH` rather than choosing a location. This is deliberate: it never guesses a location, at the cost of refusing harmless repeats such as a grading sentence in a summary box.
+- **Line grouping is unproven on real PDFs.** `groupLines` joins text items with no separator and groups rows within 2 units of the first item's y. Word splits or baseline shifts in real PDFs would produce wrong text. The failure mode is a refusal (`QUOTE_NOT_IN_SOURCE`) and lower coverage, not a false verification, because the verifier checks against the same constructed text. Only the real-20 benchmark will show how often this happens.
 - **No browser smoke test.** The production build succeeds and the preview server serves the page and sample PDFs, but no reachable browser was available in the build sandbox. The pdf.js worker in the built app has not been exercised in a real browser. The same pipeline is covered by the Node tests.
 - **GitHub Pages is not deployed.** The workflow in `.github/workflows/deploy.yml` is written, but no remote repository exists yet. The Vite base path is `/syllabus-receipt/`.
 

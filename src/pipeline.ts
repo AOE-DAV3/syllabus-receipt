@@ -55,6 +55,7 @@ export async function runPipeline(bytes: Uint8Array, store: ReceiptStore): Promi
   const ing = await ingestPdf(bytes);
   if (!ing.ok) return { ok: false, error: ing.error, detail: ing.detail };
   const { doc } = ing;
+  store.registerDocument(doc);
   const start = store.length;
   const firsts: Array<{ candidate: Candidate; receipt: Receipt }> = [];
   for (const candidate of extractCandidates(doc)) {

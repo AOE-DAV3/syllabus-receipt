@@ -15,6 +15,8 @@ export type ViewModel =
       counts: ViewCounts;
       /** Verified fields that no contradiction touches, weights and due dates only. */
       clean: ReceiptRow[];
+      /** Verified weekly topics that no contradiction touches. */
+      topics: ReceiptRow[];
       contradictions: ContradictionRow[];
       refusals: RefusalRow[];
     };
@@ -51,10 +53,14 @@ export function buildView(entries: readonly LogEntry[], counts: ViewCounts): Vie
   if (verified !== counts.verified || contradicted !== counts.contradicted || refusals.length !== counts.refused)
     return { ok: false, reason: `ledger shows verified ${verified}, contradicted ${contradicted}, refused ${refusals.length}; header says ${counts.verified}, ${counts.contradicted}, ${counts.refused}` };
 
-  const clean = verifiedEntries
+  const uncontradicted = verifiedEntries
     .filter((e) => !contradictedLocs.has(loc(e.receipt as Evidence)))
-    .filter((e) => e.receipt.field_type === 'assessment_weight' || e.receipt.field_type === 'due_date')
     .map((e) => ({ entry: e, evidence: e.receipt as Evidence, field_type: e.receipt.field_type }));
+  const clean = uncontradicted.filter((r) => r.field_type === 'assessment_weight' || r.field_type === 'due_date');
+  const topics = uncontradicted.filter((r) => r.field_type === 'topic');
+  // Every verified, uncontradicted unit counted in the header must be shown somewhere.
+  if (clean.length + topics.length !== verified)
+    return { ok: false, reason: `${verified} verified fields are counted but ${clean.length + topics.length} are shown (field types other than weight, due date and topic cannot be displayed)` };
 
-  return { ok: true, counts, clean, contradictions: [...pairs.values()], refusals };
+  return { ok: true, counts, clean, topics, contradictions: [...pairs.values()], refusals };
 }

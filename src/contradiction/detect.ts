@@ -12,8 +12,8 @@ import { parseDate, parseTopic, parseWeight } from './parse';
  * Then, by field type:
  *  - weight: numbers differ, and basis is unstated on both sides or stated identically on both.
  *    Stated vs unstated basis, or two different stated bases, is not a contradiction.
- *  - date: both carry a year and (month, day, year) differ. A year-less date vs a year-ful one is
- *    a precision difference and never a contradiction.
+ *  - date: both carry a year and (month, day, year) differ, or neither carries a year and (month, day)
+ *    differ. A year-less date vs a year-ful one is a precision difference and never a contradiction.
  *  - topic: normalised topics differ and neither contains the other (containment is a precision difference).
  * The detector never chooses a winner, merges, averages or edits earlier entries. It only appends.
  */
@@ -50,6 +50,7 @@ function conflicts(field_type: string, ka: string, kb: string): boolean {
   if (field_type === 'due_date') {
     const [ma, da, ya] = ka.split('/');
     const [mb, db, yb] = kb.split('/');
+    if (ya === '' && yb === '') return ma !== mb || da !== db;
     return ya !== '' && yb !== '' && `${ma}/${da}/${ya}` !== `${mb}/${db}/${yb}`;
   }
   return !ka.includes(kb) && !kb.includes(ka);

@@ -2,6 +2,7 @@ import type { IngestedDoc } from '../ingest/ingest';
 import type { ReasonCode, Receipt, RefusedReceipt } from '../store/receipt';
 import type { ReceiptStore } from '../store/store';
 import { collapse, normalise, normaliseChar } from './normalise';
+import { valueAtTokenBoundary } from './span';
 
 /** What an extractor proposes. Never a status: only this module can produce VERIFIED. */
 export interface Proposal {
@@ -57,7 +58,7 @@ export function verifyProposal(doc: IngestedDoc, p: Proposal): Receipt {
   const needle = p.quote_text == null ? '' : normalise(p.quote_text);
   const value = normalise(p.value ?? '');
   if (needle === '' || value === '') return refuse(p, 'NOT_FOUND', 'no quote or value proposed');
-  if (!needle.includes(value)) return refuse(p, 'VALUE_NOT_IN_QUOTE', 'proposal only');
+  if (!valueAtTokenBoundary(needle, value)) return refuse(p, 'VALUE_NOT_IN_QUOTE', 'proposal only');
 
   const claimed = p.page ?? null;
   let matches: Match[] = [];
@@ -100,6 +101,7 @@ export function verifyAll(
   store: ReceiptStore,
 ): Receipt[] {
   if (!ingest.ok) return [];
+  store.registerDocument(ingest.doc);
   return proposals.map((p) => {
     const r = verifyProposal(ingest.doc, p);
     store.append(ingest.doc.sha256, r);

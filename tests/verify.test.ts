@@ -126,6 +126,22 @@ describe('normalisation boundaries', () => {
   it('value must be contained in the quote after normalisation', () => {
     expect(P('Final exam is worth 60%', '70%', ['Final exam is worth 60%'])).toMatchObject({ reason: 'VALUE_NOT_IN_QUOTE' });
   });
+  it('value must sit at token boundaries in the quote', () => {
+    const due = 'Essay is due May 12, 2026.';
+    expect(P(due, 'May 1', [due])).toMatchObject({ reason: 'VALUE_NOT_IN_QUOTE' });
+    expect(P(due, 'May 12', [due])).toMatchObject({ status: 'VERIFIED' });
+    expect(P('Quiz is worth 15%', '5%', ['Quiz is worth 15%'])).toMatchObject({ reason: 'VALUE_NOT_IN_QUOTE' });
+    expect(P('Quiz is worth 2.5%', '5%', ['Quiz is worth 2.5%'])).toMatchObject({ reason: 'VALUE_NOT_IN_QUOTE' });
+    expect(P('Quiz is worth 5%', '5%', ['Quiz is worth 5%'])).toMatchObject({ status: 'VERIFIED' });
+    expect(P('Quiz is worth 5% of grade', '5%', ['Quiz is worth 5% of grade'])).toMatchObject({ status: 'VERIFIED' });
+    expect(P('Essay due June 9.', 'June 9', ['Essay due June 9.'])).toMatchObject({ status: 'VERIFIED' });
+    expect(P('Essay due June 90', 'June 9', ['Essay due June 90'])).toMatchObject({ reason: 'VALUE_NOT_IN_QUOTE' });
+    expect(P('Mayday due', 'May', ['Mayday due'])).toMatchObject({ reason: 'VALUE_NOT_IN_QUOTE' });
+  });
+  it('a later boundary-respecting occurrence is enough', () => {
+    const q = 'Quiz 15% then quiz 5%';
+    expect(P(q, '5%', [q])).toMatchObject({ status: 'VERIFIED' });
+  });
   it('text-empty pages never match', () => {
     const d = mkdoc([[], ['x']]);
     expect(verifyProposal(d, { field_type: 'f', value: 'x', page: 1, quote_text: 'x' })).toMatchObject({ status: 'VERIFIED', page: 2 });

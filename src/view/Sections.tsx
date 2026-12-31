@@ -27,7 +27,24 @@ export function CleanView({ rows }: { rows: ReceiptRow[] }) {
       <h2 id="clean-h">Weights and dates</h2>
       <LimitHeader />
       {rows.length === 0 && <p>No uncontradicted weights or dates were verified.</p>}
-      <ul className="rows">
+      <ReceiptList rows={rows} />
+    </section>
+  );
+}
+
+export function TopicsView({ rows }: { rows: ReceiptRow[] }) {
+  return (
+    <section aria-labelledby="top-h" data-testid="topics">
+      <h2 id="top-h">Weekly topics</h2>
+      {rows.length === 0 && <p>No uncontradicted weekly topics were verified.</p>}
+      <ReceiptList rows={rows} />
+    </section>
+  );
+}
+
+function ReceiptList({ rows }: { rows: ReceiptRow[] }) {
+  return (
+    <ul className="rows">
         {rows.map((r) => (
           <li key={r.entry.seq}>
             <details>
@@ -40,8 +57,7 @@ export function CleanView({ rows }: { rows: ReceiptRow[] }) {
             </details>
           </li>
         ))}
-      </ul>
-    </section>
+    </ul>
   );
 }
 
@@ -102,6 +118,7 @@ export function ReceiptView({ model }: { model: ViewModel }) {
     <>
       <CountsHeader counts={model.counts} />
       <CleanView rows={model.clean} />
+      <TopicsView rows={model.topics} />
       <ContradictionLedger rows={model.contradictions} />
       <RefusalLedger rows={model.refusals} />
     </>

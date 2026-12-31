@@ -18,6 +18,7 @@ beforeAll(async () => {
 });
 
 function load(store: ReceiptStore, field_type: string, quote: string, page: number) {
+  store.registerDocument(doc);
   const value = VALUE.exec(quote)![0];
   const r = verifyProposal(doc, { field_type, value, quote_text: quote, page });
   expect(r.status).toBe('VERIFIED');
@@ -48,6 +49,7 @@ const doc2 = (lines: string[]): IngestedDoc => ({ sha256: 'a'.repeat(64), pages:
 function run(lines: string[], items: Array<[string, string, string]>) {
   const d = doc2(lines);
   const store = new ReceiptStore();
+  store.registerDocument(d);
   for (const [ft, value, quote] of items) {
     const r = verifyProposal(d, { field_type: ft, value, quote_text: quote, page: 1 });
     expect(r.status).toBe('VERIFIED');
@@ -151,14 +153,37 @@ describe('ledger behaviour', () => {
     const s = run(l, items);
     recordContradictions(s);
     expect(recordContradictions(s)).toHaveLength(0);
-    expect(ReceiptStore.replay(s.exportJson()).exportJson()).toBe(s.exportJson());
+    expect(ReceiptStore.replay(s.exportJson(), [doc2(l)]).exportJson()).toBe(s.exportJson());
   });
   it('does not pair entries from different documents', () => {
     const s = run(l, items);
     const other = s.entries()[1];
     const t = new ReceiptStore();
+    t.registerDocument(doc2(l));
+    t.registerDocument({ ...doc2(l), sha256: 'b'.repeat(64) });
     t.append(s.entries()[0].doc_sha256, s.entries()[0].receipt);
     t.append('b'.repeat(64), other.receipt);
     expect(detectContradictions(t.entries())).toHaveLength(0);
+  });
+});
+
+describe('year-less dates', () => {
+  const dl = ['Midterm is due March 3.', 'Midterm is due March 10.', 'Midterm is due March 3, 2026.', 'Essay is due May 4.', 'Essay will be due May 4.'];
+  const dated = (a: number, b: number) =>
+    run(dl, [a, b].map((i) => ['due_date', dl[i].replace(/^.*due /, '').replace(/\.$/, ''), dl[i]] as [string, string, string]));
+  it('flags two year-less dates for the same label when month or day differ', () => {
+    expect(detectContradictions(dated(0, 1).entries())).toHaveLength(1);
+  });
+  it('treats year-less vs year-ful as a precision difference', () => {
+    expect(detectContradictions(dated(0, 2).entries())).toHaveLength(0);
+    expect(detectContradictions(dated(1, 2).entries())).toHaveLength(0);
+  });
+  it('does not flag identical year-less dates on different lines', () => {
+    expect(detectContradictions(dated(3, 4).entries())).toHaveLength(0);
+  });
+  it('records both sides without choosing one', () => {
+    const s = dated(0, 1);
+    const added = recordContradictions(s);
+    expect(added).toHaveLength(2);
   });
 });
