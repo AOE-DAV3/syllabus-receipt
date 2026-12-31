@@ -6,6 +6,14 @@ const FIELD_LABEL: Record<string, string> = { assessment_weight: 'Weight', due_d
 const label = (t: string): string => FIELD_LABEL[t] ?? t;
 const lines = (e: Evidence): string => (e.line_range[0] === e.line_range[1] ? `line ${e.line_range[0]}` : `lines ${e.line_range[0]} to ${e.line_range[1]}`);
 
+/** "Also stated at: ..." from corroborating_locations, or null when there are none. Display only. */
+function also(r: ReceiptRow): string | null {
+  const locs = (r.entry.receipt as { corroborating_locations?: Array<{ page: number; line_range: [number, number] }> }).corroborating_locations;
+  if (!locs || locs.length === 0) return null;
+  const parts = locs.map((l) => `p. ${l.page} ${l.line_range[0] === l.line_range[1] ? `line ${l.line_range[0]}` : `lines ${l.line_range[0]}\u2013${l.line_range[1]}`}`);
+  return `Also stated at: ${parts.join('; ')}`;
+}
+
 export function CountsHeader({ counts }: { counts: ViewCounts }) {
   return (
     <p className="counts" data-testid="counts">
@@ -71,6 +79,7 @@ function ReceiptList({ rows }: { rows: ReceiptRow[] }) {
               </summary>
               <blockquote>{r.evidence.quote_text}</blockquote>
               <p className="where">page {r.evidence.page}, {lines(r.evidence)}</p>
+              {also(r) && <small className="also" data-testid="also-stated">{also(r)}</small>}
             </details>
           </li>
         ))}
