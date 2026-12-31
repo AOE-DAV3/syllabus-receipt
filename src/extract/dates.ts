@@ -10,9 +10,18 @@ const MONTH =
   '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const YEAR_TAIL = '(?:\\s*,\\s*\\d{4}|\\s+\\d{4})?';
+/**
+ * "Quiz 1 March 3": after a label word, a day-first match followed by another number is skipped so the month-first
+ * date wins. The skip applies only there. Elsewhere "due 1 March 5 pm" and "10 March 2 sections" stay day-first.
+ * A number followed by am/pm, ":" or "/" is a time or numeric date, never a day.
+ */
+const ci = (w: string): string => w.replace(/[a-z]/gi, (c) => `[${c.toLowerCase()}${c.toUpperCase()}]`);
+const LABEL_WORDS = ['quiz', 'quizzes', 'exam', 'test', 'midterm', 'mid-term', 'final', 'homework', 'hw', 'assignment', 'assign', 'lab', 'project', 'week', 'part', 'chapter', 'session', 'ps'].map(ci).join('|');
+const NOT_AFTER_LABEL = `(?<!\\b(?:${LABEL_WORDS}|${ci('problem')}\\s+${ci('set')})\\s+\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH})`;
+const NUMBER_NEXT = '\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b(?!\\s*[:/]|\\s*[AaPp]\\.?[Mm]\\b)';
 const SOURCE =
   `\\b(${MONTH})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?${YEAR_TAIL}\\b` +
-  `|\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MONTH})\\b(?!\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b(?!\\s*[:/]))${YEAR_TAIL}` +
+  `|\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MONTH})\\b(?:${NOT_AFTER_LABEL}|(?!${NUMBER_NEXT}))${YEAR_TAIL}` +
   '|\\b(\\d{1,2})/(\\d{1,2})/(\\d{4})\\b';
 
 export interface DateMention {

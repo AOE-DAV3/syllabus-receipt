@@ -96,3 +96,37 @@ describe('sentence boundaries in the left-context scan', () => {
     expect(q.every((x) => !/Exam 1 April$/.test(x))).toBe(true);
   });
 });
+
+describe('day-first dates followed by a number (outside label context)', () => {
+  it('reads "1 March 5 pm" and "10 March 2 sections" as day-first', () => {
+    expect(findDates('Final Exam due 1 March 5 pm.')[0]).toMatchObject({ text: '1 March', month: 2, day: 1, labelNumberClash: false });
+    expect(findDates('Midterm due 10 March 2 sections are graded')[0]).toMatchObject({ text: '10 March', month: 2, day: 10 });
+  });
+
+  it('still prefers month-first after a label word, even in capitals', () => {
+    expect(findDates('QUIZ 1 March 3').map((x) => x.text)).toEqual(['March 3']);
+    expect(findDates('Exam 1 March 5 pm')[0]).toMatchObject({ text: '1 March', labelNumberClash: true });
+  });
+
+  it('does not contradict "Final Exam due March 1." with "Final Exam due 1 March 5 pm."', async () => {
+    const { store } = await run(['Final Exam due March 1.', 'Final Exam due 1 March 5 pm.']);
+    expect(contradictions(store)).toEqual([]);
+  });
+
+  it('does not contradict "Midterm due March 10" with "Midterm due 10 March 2 sections are graded"', async () => {
+    const { store } = await run(['Midterm due March 10.', 'Midterm due 10 March 2 sections are graded.']);
+    expect(contradictions(store)).toEqual([]);
+  });
+});
+
+describe('restored final-exam phrasings', () => {
+  it.each(['The final is on May 7.', 'The final will be held May 7.', 'Final exam period: May 7.'])('contradicts "Final Exam May 5" with "%s"', async (line) => {
+    const { store } = await run(['Final Exam May 5', line]);
+    expect(contradictions(store).length).toBeGreaterThan(0);
+  });
+
+  it('still ignores "The final meeting is on May 3" and "The final exam period is long"', async () => {
+    expect(assessmentMentions('The final meeting is on ')).toEqual([]);
+    expect(assessmentMentions('The final exam period is long ')).toEqual([]);
+  });
+});

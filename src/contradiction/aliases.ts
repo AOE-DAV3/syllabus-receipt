@@ -73,11 +73,12 @@ const NOT_LABEL_NEXT = /^\s+(?:review|reviews|session|sessions|room|rooms|meetin
 function isLabelUse(text: string, m: RegExpMatchArray): boolean {
   const at = m.index as number;
   const end = at + m[0].length;
-  if (NOT_LABEL_NEXT.test(text.slice(end))) return false;
+  const after = text.slice(end);
+  if (NOT_LABEL_NEXT.test(after) && !/^\s+period\s*:/i.test(after)) return false; // "Final exam period: May 7." is a label
   if (/^final$/i.test(m[0])) {
     const before = text.slice(0, at);
     const clauseStart = /^\s*$|[.;:!?]\s+$/.test(before);
-    const clauseEnd = /^\s*(?:[.;,:)(]|$)/.test(text.slice(end));
+    const clauseEnd = /^\s*(?:[.;,:)(]|$)/.test(after) || /^\s+(?:is|will\s+be)\b/i.test(after); // "The final is on May 7."
     return clauseStart || clauseEnd;
   }
   return true;
