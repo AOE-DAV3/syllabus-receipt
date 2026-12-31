@@ -300,6 +300,27 @@ const columnsAssessmentLayout: Row[][] = [
   ],
 ];
 
+// Date attribution: dates in a middle table cell, dates before the label in prose, number-word, roman, ordinal and
+// "#" label forms, a label / percent / date stack, and one row whose quote would reach another label's percent.
+const datesLayout: Row[][] = [
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course'),
+    plain('Assessment Dates'),
+    [s('Midterm 1', 50), s('Oct 2', 200), s('15%', 300)],
+    [s('Midterm Two', 50), s('Nov 6', 200), s('20%', 300)],
+    plain('On November 20 the third midterm will be held.'),
+    plain('Midterm Exam #4: December 4'),
+    plain('Test 1: September 25'),
+    plain('Exam 1: October 16'),
+    plain('Quiz 2'),
+    plain('5%'),
+    plain('Oct 30'),
+    plain('Quiz 3 5% Homework 20% Nov 13'),
+    plain('Final Exam 30% Dec 12'),
+  ],
+];
+
 async function main() {
   mkdirSync('tests/fixtures', { recursive: true });
   const files: [string, Row[][]][] = [
@@ -310,6 +331,7 @@ async function main() {
     ['REAL-LAYOUT-SYNTHETIC-multipercent', multiPercentLayout],
     ['REAL-LAYOUT-SYNTHETIC-schedule', scheduleLayout],
     ['REAL-LAYOUT-SYNTHETIC-columns-assessment', columnsAssessmentLayout],
+    ['REAL-LAYOUT-SYNTHETIC-dates', datesLayout],
   ];
   for (const [name, pages] of files) writeFileSync(`tests/fixtures/${name}.pdf`, await render(pages));
   console.log(`wrote ${files.length} fixtures`);

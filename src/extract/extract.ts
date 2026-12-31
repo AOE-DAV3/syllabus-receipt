@@ -509,12 +509,31 @@ function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, he
   return out;
 }
 
+/** Words allowed between a label and its own percent in a date quote ("Midterm 1 is worth 15%"). */
+const OWN_PERCENT_GAP = /^[\s:(\-\u2013,]*(?:(?:is|are|will\s+be|worth|weight|weighted|at|counts?|for|of|the|grade|final|exam|examination|test)\b[\s:(\-\u2013,]*)*$/i;
+
+/**
+ * Whether a date quote holds a percent that might belong to a label other than the one the quote is read for.
+ * Left-context quotes start at the label: one percent is fine when only weight wording sits between label and percent.
+ * Right-context quotes (date first, label after) and quotes with two or more percents are always refused.
+ */
+function foreignPercent(quote: string, labelFirst: boolean): boolean {
+  const pcts = [...quote.matchAll(PCT_G)];
+  if (pcts.length === 0) return false;
+  if (!labelFirst || pcts.length > 1) return true;
+  const before = quote.slice(0, pcts[0].index as number);
+  const ms = assessmentMentions(before);
+  const last = ms.length > 0 ? ms[ms.length - 1].end : 0;
+  const gap = before.slice(last).replace(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?(?:\s+\d{4})?|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?/gi, ' ');
+  return !OWN_PERCENT_GAP.test(gap);
+}
+
 /**
  * Dates read over the page as one stream (lines joined by one space, exactly as the verifier joins them), so a
  * date split over lines still yields one contiguous quote. A date needs an exam-type label in its own clause:
  * to its left (same line, then up to three short lines back) or, failing that, to its right.
  */
-function widenDates(page: IngestedDoc['pages'][number], covered: Set<number>, furniture: Set<number>, headers: Set<number>): Candidate[] {
+function widenDates(page: IngestedDoc['pages'][number], covered: Set<number>, dateLines: Set<number>, furniture: Set<number>, headers: Set<number>): Candidate[] {
   const out: Candidate[] = [];
   const { lines } = page;
   const starts: number[] = [];
@@ -577,7 +596,9 @@ function widenDates(page: IngestedDoc['pages'][number], covered: Set<number>, fu
   mentions.forEach((d, mi) => {
     const sL = lineIdx(d.start);
     const eL = lineIdx(d.end - 1);
-    if (covered.has(lines[sL].n) || furniture.has(lines[sL].n)) return;
+    // A line already covered by a weight candidate still gets its dates ("Midterm 1 is worth 15% and is held Oct 2");
+    // only a line that already has its own date candidate is skipped.
+    if (dateLines.has(lines[sL].n) || furniture.has(lines[sL].n)) return;
     if (d.labelNumberClash) {
       out.push({
         id: `${page.page}:${lines[sL].n}:d${mi}`, page: page.page, line: lines[sL].n, field_type: 'due_date',
@@ -653,6 +674,14 @@ function widenDates(page: IngestedDoc['pages'][number], covered: Set<number>, fu
       if (distinct(right) > 1) { out.push(ambiguous(right)); return; }
       qe = d.end + right[0].end;
     }
+    // The contiguous quote must not carry the percent of another label ("Midterm 1 15% Homework 20% Oct 2"): refuse.
+    if (foreignPercent(stream.slice(qs, qe), left.length > 0)) {
+      out.push({
+        id: `${page.page}:${lines[sL].n}:d${mi}`, ...base, field_type: 'due_date',
+        abstain: { value: d.text, reason: 'AMBIGUOUS', scope: 'the quote that reaches this date also holds a percentage that may belong to another label' },
+      });
+      return;
+    }
     let quote = stream.slice(qs, qe);
     if ((quote.match(/\(/g)?.length ?? 0) > (quote.match(/\)/g)?.length ?? 0) && stream[qe] === ')') quote = stream.slice(qs, ++qe);
     out.push({
@@ -712,7 +741,7 @@ export function extractCandidates(doc: IngestedDoc): Candidate[] {
       if (SCHEDULE_HEADING.test(l.text)) scheduleOpen = true;
       else if (OTHER_HEADING.test(l.text)) scheduleOpen = false;
     }
-    const wide = [...widenLines(page, covered, headingAt, schedulePrior), ...widenDates(page, covered, furniture.get(page.page) ?? new Set(), headers)];
+    const wide = [...widenLines(page, covered, headingAt, schedulePrior), ...widenDates(page, covered, new Set(pageOut.filter((c) => c.field_type === 'due_date').map((c) => c.line)), furniture.get(page.page) ?? new Set(), headers)];
     // Stable merge by starting line: sentence candidates first, widened ones after them on the same line.
     out.push(...[...pageOut, ...wide].map((c, k) => ({ c, k })).sort((x, y) => x.c.line - y.c.line || x.k - y.k).map((x) => x.c));
   }

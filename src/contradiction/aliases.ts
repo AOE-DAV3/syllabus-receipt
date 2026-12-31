@@ -18,6 +18,19 @@
  * the plural as the label of a single percent and the plural names the same item as the singular. Numbered forms
  * ("midterm 1") stay separate. "finals" and "exams" are not aliased: they do not name one item.
  *
+ * Numbered midterms share ONE identity, "midterm exam N" (N = 1..4 as digit, roman numeral I-IV, or word one-four),
+ * whatever the surface form: "Midterm 1", "Midterm I", "Midterm One", "Midterm #1", "Midterm Exam 1", "Midterm Exam
+ * #1" and the ordinal forms "first midterm", "second midterm exam", "third midterm", "fourth midterm" (likewise 2, 3,
+ * 4). Each of these names the same item in ordinary usage and the form carries no other meaning, so a document that
+ * writes "Midterm I" in one place and "first midterm" in another is describing one exam.
+ *
+ * "Exam N", "Test N" and "Quiz N" are NOT aliased to "midterm exam N". They keep their own numbered keys with the same
+ * number normalisation ("exam 1" for Exam 1, Exam I, Exam One, Exam #1; "test 1"; "quiz 1"). Whether "Exam 1" is the
+ * same assessment as "Midterm 1" is a common but unproven equivalence (a course can hold Exam 1 as its first of
+ * several exams and also a separate midterm), and wrongly merging them would report a false contradiction, which is
+ * worse than a missed one. Different keys never contradict. A bare "midterm" (no number) and a numbered "midterm 1"
+ * also stay different identities: that is a difference in precision, never a contradiction.
+ *
  * Grade scales are not assessments. A weight whose label is a letter grade ("A", "B+", "Grade A") or a
  * total/cumulative/scale word without an assessment name ("Total", "Cumulative", "Grading scale"), or whose
  * percent is a range or a threshold, never has an identity (see isGradeScaleLabel and isScalePercentText), so
@@ -52,21 +65,31 @@ export const ALIASES: Readonly<Record<string, string>> = {
 
 /** Parentheticals that add instructions, not identity: "Homework (submit online)". Dropped before comparison. */
 const INSTRUCTION_PAREN = /\s*\((?:please read|submit online|tentative)\)/gi;
-const NUMBERED_MIDTERM = /^mid ?term(?: exam| examination| test)? (i{1,3}|iv|\d{1,2})$/;
-const ROMAN: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4 };
+const NUM_TOKEN = 'i{1,3}|iv|\\d{1,2}|one|two|three|four';
+const NUMBERED_MIDTERM = new RegExp(`^mid ?term(?: exam| examination| test)? (${NUM_TOKEN})$`);
+const ORDINAL_MIDTERM = /^(first|second|third|fourth) mid ?term(?: exam| examination| test)?$/;
+const NUMBERED_OTHER = new RegExp(`^(exam|test|quiz) (${NUM_TOKEN})$`);
+const ROMAN: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, one: 1, two: 2, three: 3, four: 4, first: 1, second: 2, third: 3, fourth: 4 };
 
 export function normaliseLabel(raw: string): string {
   let s = raw.replace(INSTRUCTION_PAREN, '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
   s = s.replace(/^(?:the|a|an) /, '');
   const mid = NUMBERED_MIDTERM.exec(s);
   if (mid) return `midterm exam ${ROMAN[mid[1]] ?? Number(mid[1])}`;
+  const ord = ORDINAL_MIDTERM.exec(s);
+  if (ord) return `midterm exam ${ROMAN[ord[1]]}`;
+  const other = NUMBERED_OTHER.exec(s);
+  if (other) return `${other[1]} ${ROMAN[other[2]] ?? Number(other[2])}`;
   return ALIASES[s] ?? s;
 }
 
 export interface LabelMention { label: string; start: number; end: number }
-const NUM = '(?:\\d{1,2}|I{1,3}|IV)';
+// A number after a label: digits, roman I-IV or one-four, optionally after "#". A word number followed by a unit word
+// ("exam one week before") is not a label number.
+const NUM = '(?:#\\s?)?(?:\\d{1,2}|I{1,3}|IV|(?:one|two|three|four)(?!\\s+(?:weeks?|days?|hours?|months?|minutes?|pages?|questions?|points?|per|times?|attempts?|sessions?)\\b))';
 const ASSESS_RE = new RegExp(
-  `\\b(?:mid-?\\s?term(?:\\s+(?:exam(?:ination)?|test))?(?:[\\s-]+${NUM}\\b)?` +
+  `\\b(?:(?:first|second|third|fourth)\\s+mid-?\\s?term(?:\\s+(?:exam(?:ination)?|test))?\\b` +
+    `|mid-?\\s?term(?:\\s+(?:exam(?:ination)?|test))?(?:[\\s-]+${NUM}\\b)?` +
     `|final\\b(?!\\s+(?:grade|grades|mark|marks|score|project|paper|report|presentation))(?:\\s+(?:exam(?:ination)?|test)\\b)?` +
     `|(?:quiz(?:zes)?|exam|test)\\b(?:\\s+${NUM}\\b)?)`,
   'gi',
