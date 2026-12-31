@@ -24,7 +24,7 @@ export type ViewModel =
 const loc = (r: Evidence): string => `${r.page}:${r.line_range[0]}-${r.line_range[1]}`;
 
 /**
- * Builds the three sections from one document's ledger entries. If the counts do not reconcile
+ * Builds the four sections from one document's ledger entries. If the counts do not reconcile
  * with each other or with the ledger, no model is produced and the UI shows only the failure.
  */
 export function buildView(entries: readonly LogEntry[], counts: ViewCounts): ViewModel {

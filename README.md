@@ -4,7 +4,7 @@ Upload a syllabus PDF and get back its assessment weights, due dates and weekly 
 
 ## Status
 
-Early prototype. It runs end to end on two synthetic documents. It has **not** been measured on real syllabi. `benchmark/real-20/README.md` says collection is in progress, and no real-document numbers exist yet.
+Early prototype. It runs end to end on two synthetic documents. It has **not** been measured on real syllabi. `benchmark/real-20/README.md` says collection is in progress, and no real-document numbers exist yet. Live demo: not deployed yet (GitHub Pages not enabled; see Limits).
 
 ## Run it
 
@@ -39,7 +39,7 @@ Modules live in `src/<module>/`. Data flows `ingest -> extract -> verify -> cont
 - `verify`: the only path to VERIFIED. The quote must appear in the page text as an exact span after NFC, whitespace collapse, curly to straight quotes and hyphen-variant normalisation. Case is kept. Digits and months are never normalised. The proposed value must also occur in the quote at token boundaries (`May 1` is not found in "May 12", `5%` is not found in "15%" or "2.5%"). Otherwise the field is REFUSED with a reason code.
 - `contradiction`: compares verified fields with the same label and field type. Dates with a year on both sides, or with no year on both sides, conflict when they differ (year-less dates compare month and day). A year-less date against a year-ful one is a precision difference, not a contradiction. Appends CONTRADICTED entries for both sides. Never picks a winner.
 - `store`: append-only log. No update or delete API. Documents are registered with the store, and `append` and `replay` re-check that every VERIFIED or CONTRADICTED quote is an exact span of the registered document at the stated page and lines, and that the value is a token in the quote. An unregistered document, a fabricated quote or a wrong location throws. `replay(json, docs)` needs the source documents. The check relies on the ingested text the caller registers; the store cannot tell whether that text came from a real PDF, so a caller that registers fabricated pages defeats it.
-- `view` (`src/view`): builds the three sections from ledger entries and re-checks the counts. It must not import `extract`; a test enforces that.
+- `view` (`src/view`): builds the four sections from ledger entries and re-checks the counts. It must not import `extract`; a test enforces that.
 - `ui` (`src/ui`): React shell, file upload, sample buttons, pdf.js worker setup.
 
 ## Metrics
@@ -82,7 +82,7 @@ Per document: the contradictions PDF gives 41 attempted = 16 verified + 24 contr
 - **Repeated sentences are refused.** If the same quote occurs more than once on the page searched (or more than once across the document when the page is wrong), the verifier refuses with `AMBIGUOUS_MATCH` rather than choosing a location. This is deliberate: it never guesses a location, at the cost of refusing harmless repeats such as a grading sentence in a summary box.
 - **Line grouping is unproven on real PDFs.** `groupLines` joins text items with no separator and groups rows within 2 units of the first item's y. Word splits or baseline shifts in real PDFs would produce wrong text. The failure mode is a refusal (`QUOTE_NOT_IN_SOURCE`) and lower coverage, not a false verification, because the verifier checks against the same constructed text. Only the real-20 benchmark will show how often this happens.
 - **No browser smoke test.** The production build succeeds and the preview server serves the page and sample PDFs, but no reachable browser was available in the build sandbox. The pdf.js worker in the built app has not been exercised in a real browser. The same pipeline is covered by the Node tests.
-- **GitHub Pages is not deployed.** The workflow in `.github/workflows/deploy.yml` is written, but no remote repository exists yet. The Vite base path is `/syllabus-receipt/`.
+- **GitHub Pages is not deployed.** The source is at [AOE-DAV3/syllabus-receipt](https://github.com/AOE-DAV3/syllabus-receipt). Pages is not enabled: the agent's API call to enable it returned HTTP 403. The first run of the Deploy workflow (`.github/workflows/deploy.yml`) built successfully but failed at the `actions/deploy-pages@v4` step. To deploy, the repo owner sets Settings → Pages → Source to "GitHub Actions" and re-runs the Deploy workflow. The expected URL would be https://aoe-dav3.github.io/syllabus-receipt/ but it is unverified. The Vite base path is `/syllabus-receipt/`.
 
 ## AI-use disclosure
 
