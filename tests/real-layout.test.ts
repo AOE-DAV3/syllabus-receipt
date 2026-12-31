@@ -153,7 +153,7 @@ describe('real-layout column fixture', () => {
   });
 });
 
-describe('upload code path', () => {
+describe('buffer handling (not a regression test for the layout fix)', () => {
   it('ingests a File-derived buffer without detaching or altering it', async () => {
     const original = bytes('syllabus');
     const f = new File([original], 'upload.pdf', { type: 'application/pdf' });

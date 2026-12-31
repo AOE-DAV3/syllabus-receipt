@@ -34,6 +34,7 @@ export function parseDate(quote: string): ParsedDate | null {
   const found = findDates(quote);
   if (found.length !== 1) return null; // none, or more than one date: never guess
   const d = found[0];
+  if (d.labelNumberClash) return null; // "Quiz 1 March": the 1 may be the label's number
   if (d.month === null || d.day === null) return null; // numeric date that could be day-month or month-day
   const lm = DUE_LABEL.exec(quote);
   let label: string | null = lm ? cleanLabel(lm[1]) : null;

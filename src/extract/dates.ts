@@ -12,7 +12,7 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 const YEAR_TAIL = '(?:\\s*,\\s*\\d{4}|\\s+\\d{4})?';
 const SOURCE =
   `\\b(${MONTH})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?${YEAR_TAIL}\\b` +
-  `|\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MONTH})\\b${YEAR_TAIL}` +
+  `|\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MONTH})\\b(?!\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b(?!\\s*[:/]))${YEAR_TAIL}` +
   '|\\b(\\d{1,2})/(\\d{1,2})/(\\d{4})\\b';
 
 export interface DateMention {
@@ -23,7 +23,14 @@ export interface DateMention {
   month: number | null;
   day: number | null;
   year: number | null;
+  /**
+   * True for a day-first match such as "1 March" directly after a label word ("Quiz 1 March 3", "Exam 1 April").
+   * The number may belong to the label, so the date is unreadable and callers must refuse it, never use it.
+   */
+  labelNumberClash: boolean;
 }
+
+const LABEL_WORD_BEFORE = /\b(?:quiz(?:zes)?|exam|test|midterm|mid-term|final|homework|hw|assignment|assign|lab|project|week|part|chapter|session|problem\s+set|ps)\s+$/i;
 
 const monthIndex = (name: string): number => MONTHS.indexOf(name.slice(0, 3).toLowerCase());
 
@@ -53,7 +60,8 @@ export function findDates(text: string): DateMention[] {
       else continue;
     }
     if (month !== null && (day === null || day < 1 || day > 31)) continue;
-    out.push({ text: raw, start, end: start + raw.length, month, day, year });
+    const clash = m[4] !== undefined && LABEL_WORD_BEFORE.test(text.slice(0, start));
+    out.push({ text: raw, start, end: start + raw.length, month, day, year, labelNumberClash: clash });
   }
   return out;
 }

@@ -218,13 +218,21 @@ function widenDates(page: IngestedDoc['pages'][number], covered: Set<number>, fu
     const sL = lineIdx(d.start);
     const eL = lineIdx(d.end - 1);
     if (covered.has(lines[sL].n) || furniture.has(lines[sL].n)) return;
+    if (d.labelNumberClash) {
+      out.push({
+        id: `${page.page}:${lines[sL].n}:d${mi}`, page: page.page, line: lines[sL].n, field_type: 'due_date',
+        abstain: { value: d.text, reason: 'AMBIGUOUS', scope: 'a number after a label word may belong to the label or to the date' },
+      });
+      return;
+    }
     const prevEnd = mi > 0 ? mentions[mi - 1].end : 0;
     const nextStart = mi + 1 < mentions.length ? mentions[mi + 1].start : stream.length;
     const hasDate = (k: number): boolean => mentions.some((m) => m.start < lineEnd(k) && m.end > starts[k]);
     const quoteable = (k: number): boolean => !covered.has(lines[k].n) && !furniture.has(lines[k].n);
 
     // Left context: from the clause start on this line, else (when no specific label is there) a few short lines back.
-    let leftFrom = Math.max(starts[sL], prevEnd, stream.lastIndexOf(';', d.start - 1) + 1);
+    const sentenceEnd = [...stream.slice(0, d.start).matchAll(/[.!?](?=\s)/g)].pop();
+    let leftFrom = Math.max(starts[sL], prevEnd, stream.lastIndexOf(';', d.start - 1) + 1, sentenceEnd ? (sentenceEnd.index as number) + 1 : 0);
     let left = assessmentMentions(stream.slice(leftFrom, d.start));
     if (left.every((m) => m.label === 'exam' || m.label === 'test') && leftFrom === starts[sL]) {
       for (let k = sL - 1, n = 0; k >= 0 && n < MAX_LOOKBACK_LINES; k--, n++) {

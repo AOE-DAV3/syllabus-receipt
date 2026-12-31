@@ -62,12 +62,33 @@ const ASSESS_RE = new RegExp(
   'gi',
 );
 
+/** Words after a label that make it a topic of discussion, not an assessment: "exam review session", "final meeting". */
+const NOT_LABEL_NEXT = /^\s+(?:review|reviews|session|sessions|room|rooms|meeting|meetings|prep|preparation|policy|policies|format|location|locations|hall|schedule|accommodations?|help|study|guide|material|materials|information|info|period|week|weeks|day|lecture|class|discussion|practice|tutorial|results?|solutions?|answers?|grading)\b/i;
+
+/**
+ * Whether a regex hit really names an assessment. A bare "final" counts only when it is a clause label
+ * (starts the text or a sentence, or ends the clause: "December 16th Final."). "final meeting", "exam review
+ * session" and similar are not labels. When in doubt the hit is dropped, which means no candidate, never a guess.
+ */
+function isLabelUse(text: string, m: RegExpMatchArray): boolean {
+  const at = m.index as number;
+  const end = at + m[0].length;
+  if (NOT_LABEL_NEXT.test(text.slice(end))) return false;
+  if (/^final$/i.test(m[0])) {
+    const before = text.slice(0, at);
+    const clauseStart = /^\s*$|[.;:!?]\s+$/.test(before);
+    const clauseEnd = /^\s*(?:[.;,:)(]|$)/.test(text.slice(end));
+    return clauseStart || clauseEnd;
+  }
+  return true;
+}
+
 /**
  * Exam-type labels mentioned in free text, in order: midterm (optionally numbered), final, quiz, exam, test.
  * A bare "exam" or "test" is dropped when a more specific label is also present ("Final Exam ... Exam Date").
  */
 export function assessmentMentions(text: string): LabelMention[] {
-  const all = [...text.matchAll(ASSESS_RE)].map((m) => ({ label: normaliseLabel(m[0]), start: m.index as number, end: (m.index as number) + m[0].length }));
+  const all = [...text.matchAll(ASSESS_RE)].filter((m) => isLabelUse(text, m)).map((m) => ({ label: normaliseLabel(m[0]), start: m.index as number, end: (m.index as number) + m[0].length }));
   const specific = all.filter((m) => m.label !== 'exam' && m.label !== 'test');
   return specific.length > 0 ? specific : all;
 }
