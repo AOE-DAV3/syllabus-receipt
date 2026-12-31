@@ -355,6 +355,41 @@ const labelWindowGapLayout: Row[][] = [
   ],
 ];
 
+// The same label and value stated on several pages (a summary table, then a detail section; mimics a syllabus
+// that restates its grading), once twice on one page, and a repeated label with a different value.
+const corroborationLayout: Row[][] = [
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course'),
+    plain('GRADING SUMMARY'),
+    plain('Final exam: 30 percent'),
+    plain('Quiz: 10 percent'),
+  ],
+  [
+    plain('Detail of assessments'),
+    plain('Final exam: 30 percent'),
+    plain('Quiz: 10 percent'),
+    plain('Quiz: 10 percent'),
+    plain('Project: 25 percent'),
+  ],
+  [
+    plain('Grading reminder'),
+    plain('Final exam: 30 percent'),
+    plain('Project: 20 percent'),
+  ],
+];
+
+// The same percent under two different labels, and a sentence with two different percents.
+const corroborationLabelsLayout: Row[][] = [
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course'),
+    plain('GRADING'),
+    plain('Quiz: 10 percent'),
+    plain('Homework: 10 percent'),
+  ],
+];
+
 async function main() {
   mkdirSync('tests/fixtures', { recursive: true });
   const files: [string, Row[][]][] = [
@@ -368,6 +403,8 @@ async function main() {
     ['REAL-LAYOUT-SYNTHETIC-dates', datesLayout],
     ['REAL-LAYOUT-SYNTHETIC-label-window', labelWindowLayout],
     ['REAL-LAYOUT-SYNTHETIC-label-window-gap', labelWindowGapLayout],
+    ['REAL-LAYOUT-SYNTHETIC-corroboration', corroborationLayout],
+    ['REAL-LAYOUT-SYNTHETIC-corroboration-labels', corroborationLabelsLayout],
   ];
   for (const [name, pages] of files) writeFileSync(`tests/fixtures/${name}.pdf`, await render(pages));
   console.log(`wrote ${files.length} fixtures`);

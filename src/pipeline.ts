@@ -1,8 +1,9 @@
 import { ingestPdf, type IngestError, type IngestedDoc } from './ingest/ingest';
 import { extractCandidates, type Candidate } from './extract/extract';
-import { verifyProposal } from './verify/verify';
+import { isVerified, verifyProposal } from './verify/verify';
 import { recordContradictions } from './contradiction/detect';
-import type { NearestLine, Receipt, RefusedReceipt } from './store/receipt';
+import { parseDate, parseWeight } from './contradiction/parse';
+import type { NearestLine, Receipt, RefusedReceipt, VerifiedReceipt } from './store/receipt';
 import { ReceiptStore } from './store/store';
 
 export interface Unit {
@@ -79,6 +80,47 @@ function nearestLine(doc: IngestedDoc, page: number, line: number): NearestLine 
   return text === undefined ? null : { page, line, text };
 }
 
+/** Identity of a verified weight or due date: field, normalised label and value. Null when it has none. */
+function corroborationKey(r: Receipt): string | null {
+  if (!isVerified(r)) return null;
+  if (r.field_type === 'assessment_weight') {
+    const w = parseWeight(r.quote_text);
+    return w && w.label ? `w|${w.label}|${w.number}|${w.basis ?? ''}` : null;
+  }
+  if (r.field_type === 'due_date') {
+    const d = parseDate(r.quote_text);
+    return d && d.label && d.year !== null ? `d|${d.label}|${d.month}/${d.day}/${d.year}` : d && d.label ? `d|${d.label}|${d.month}/${d.day}/` : null;
+  }
+  return null;
+}
+
+/**
+ * Corroboration: a field the verifier verified at a second place with the same label, the same value and the same words is not a
+ * second attempted field. The first occurrence stays the receipt; later ones are listed on it as
+ * corroborating_locations. Each later occurrence was verified on its own, so only exact spans are listed. Different
+ * values or labels never fold (that is contradiction or ambiguity territory), nor do refused fields.
+ */
+export function foldCorroboration(firsts: Array<{ candidate: Candidate; receipt: Receipt }>): Array<{ candidate: Candidate; receipt: Receipt }> {
+  const kept = new Map<string, number>();
+  const out: Array<{ candidate: Candidate; receipt: Receipt }> = [];
+  for (const f of firsts) {
+    const key = corroborationKey(f.receipt);
+    const at = key === null ? undefined : kept.get(key);
+    if (key === null || at === undefined) {
+      if (key !== null) kept.set(key, out.length);
+      out.push(f);
+      continue;
+    }
+    const base = out[at].receipt as VerifiedReceipt;
+    const here = f.receipt as VerifiedReceipt;
+    // Fold only a restatement: the same words at a different place. A different phrasing keeps its own field.
+    const same = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').trim().toLowerCase() === b.replace(/\s+/g, ' ').trim().toLowerCase();
+    if ((base.page === here.page && base.line_range[0] === here.line_range[0]) || !same(base.quote_text, here.quote_text)) { out.push(f); continue; }
+    out[at] = { ...out[at], receipt: { ...base, corroborating_locations: [...(base.corroborating_locations ?? []), { page: here.page, line_range: here.line_range }] } };
+  }
+  return out;
+}
+
 /** ingest -> extract -> verify -> contradiction -> store. A rejected document writes nothing. */
 export async function runPipeline(bytes: Uint8Array, store: ReceiptStore): Promise<PipelineResult> {
   const ing = await ingestPdf(bytes);
@@ -101,14 +143,15 @@ export async function runPipeline(bytes: Uint8Array, store: ReceiptStore): Promi
       receipt = verifyProposal(doc, candidate.proposal!);
       if (receipt.status === 'REFUSED') receipt = { ...receipt, nearest_line_diagnostic: nearestLine(doc, candidate.page, candidate.line) };
     }
-    store.append(doc.sha256, receipt);
     firsts.push({ candidate, receipt });
   }
+  const folded = foldCorroboration(firsts);
+  for (const f of folded) store.append(doc.sha256, f.receipt);
   recordContradictions(store);
   const slice = store.entries().slice(start).filter((e) => e.doc_sha256 === doc.sha256);
   const contradicted = new Set<string>();
   for (const e of slice) if (e.receipt.status === 'CONTRADICTED') contradicted.add(loc(e.receipt));
-  const units: Unit[] = firsts.map(({ candidate, receipt }) => ({
+  const units: Unit[] = folded.map(({ candidate, receipt }) => ({
     candidate,
     first: receipt,
     final: receipt.status !== 'REFUSED' && contradicted.has(loc(receipt as { page: number; line_range: [number, number] })) ? 'CONTRADICTED' : receipt.status,

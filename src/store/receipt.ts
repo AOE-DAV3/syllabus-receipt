@@ -27,6 +27,11 @@ export interface VerifiedReceipt extends Evidence {
   status: 'VERIFIED';
   /** Set when the proposed page was wrong and the verifier moved it to the true page. */
   reanchored_from?: number;
+  /**
+   * Other places that state the same label and the same value, each one verified by the verifier on its own.
+   * Supporting information only: it never changes the status and the contradiction detector does not read it.
+   */
+  corroborating_locations?: Array<{ page: number; line_range: LineRange }>;
 }
 
 export interface RefusedReceipt {
