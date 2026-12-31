@@ -442,6 +442,31 @@ function labelBlock(lines: { n: number; text: string }[], covered: Set<number>, 
   return out.filter((j) => isAssessLabel(lines[j].text)).sort((a, b) => a - b);
 }
 
+/**
+ * Schedule tables extracted as columns: a bare marker line ("Week 3") with the topic text on other lines.
+ *  - one marker followed by one topic line, and then a marker or the end of the topic text: the two adjacent lines are an
+ *    exact contiguous quote, so the pair is proposed (the quote itself shows marker and topic together);
+ *  - a block of markers and a block of topic lines (week column, then topic column): the topic for marker k would be the
+ *    k-th line of the other block, a position pairing that no contiguous quote can show. Every marker and every topic
+ *    line is attempted and refused AMBIGUOUS with the counts, even when the counts match and the order looks preserved.
+ */
+const MARKER_ONLY = /^(?:Week|Wk\.?|Lecture|Lec|Class|Session)\.?\s+\d{1,2}$/i;
+const MARKER_ROW = /^(?:Week|Wk\.?|Lecture|Lec|Class|Session)\.?\s+\d{1,2}\s+([A-Za-z].*)$/i;
+/** Any line that opens with a numbered schedule marker is its own row, never the topic cell of the line before. */
+const ANY_MARKER_START = /^(?:Week|Wk\.?|Lecture|Lec|Class|Session|Unit|Module|Part|Chapter)\.?\s+\d/i;
+function topicCell(t: string): boolean {
+  if (t === '' || ANY_MARKER_START.test(t) || MARKER_ONLY.test(t) || MARKER_ROW.test(t) || !/^[A-Za-z]/.test(t) || !plainText(t) || findDates(t).length > 0) return false;
+  return !(isShortHeading(t) && (SCHEDULE_HEADING.test(t) || OTHER_HEADING.test(t)));
+}
+function markerBlock(lines: { n: number; text: string }[], covered: Set<number>, i: number): { markers: number[]; topics: number[] } {
+  const markers: number[] = [];
+  let j = i;
+  while (j < lines.length && !covered.has(lines[j].n) && MARKER_ONLY.test(lines[j].text.trim())) markers.push(j++);
+  const topics: number[] = [];
+  while (j < lines.length && !covered.has(lines[j].n) && topicCell(lines[j].text.trim())) topics.push(j++);
+  return { markers, topics };
+}
+
 /** Weights and topics in the forms the sentence reader does not handle. Only lines without a candidate are read. */
 function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, headingAt: boolean[], schedulePrior: boolean): Candidate[] {
   const out: Candidate[] = [];
@@ -449,10 +474,12 @@ function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, he
   let scheduleSeen = false;
   let sched = schedulePrior;
   const blockSeen = new Set<number>();
+  const skip = new Set<number>();
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
     const text = l.text.trim();
     const base = { page: page.page, line: l.n };
+    if (skip.has(i)) continue;
     if (TOPIC_HEADING.test(text)) scheduleSeen = true;
     if (isShortHeading(text)) {
       if (SCHEDULE_HEADING.test(text)) sched = true;
@@ -460,6 +487,29 @@ function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, he
     }
     if (TOPIC_HEADING.test(text)) sched = true;
     if (covered.has(l.n)) continue;
+    if (sched && MARKER_ONLY.test(text)) {
+      const { markers, topics } = markerBlock(lines, covered, i);
+      markers.concat(topics).forEach((j) => skip.add(j));
+      if (markers.length === 1 && topics.length === 1) {
+        const topicLine = lines[topics[0]];
+        const quote = `${text} ${topicLine.text.trim()}`;
+        out.push({ id: `${page.page}:${l.n}:t`, ...base, field_type: 'topic', proposal: { field_type: 'topic', value: topicLine.text.trim(), quote_text: quote, page: page.page } });
+      } else if (markers.length > 1 || topics.length > 0) {
+        // A lone marker with no topic text beside it is not a table block: nothing to attempt.
+        const counts = topics.length === 0 ? `${markers.length} markers with no topic text beside them` : markers.length === topics.length ? `${markers.length} markers and ${topics.length} topic lines in separate blocks, order preserved` : `${markers.length} markers but ${topics.length} topic lines`;
+        const scope = `schedule table in column layout, ${counts}; topics cannot be paired with markers by position, the span would carry other rows; column pairing was not contiguous`;
+        for (const j of markers) out.push({ id: `${page.page}:${lines[j].n}:t`, page: page.page, line: lines[j].n, field_type: 'topic', abstain: { value: lines[j].text.trim(), reason: 'AMBIGUOUS', scope } });
+        for (const j of topics) out.push({ id: `${page.page}:${lines[j].n}:t`, page: page.page, line: lines[j].n, field_type: 'topic', abstain: { value: lines[j].text.trim(), reason: 'AMBIGUOUS', scope } });
+      }
+      continue;
+    }
+    if (sched) {
+      const mr = MARKER_ROW.exec(text);
+      if (mr && plainText(mr[1].trim()) && findDates(mr[1]).length === 0) {
+        out.push({ id: `${page.page}:${l.n}:t`, ...base, field_type: 'topic', proposal: { field_type: 'topic', value: mr[1].trim(), quote_text: text, page: page.page } });
+        continue;
+      }
+    }
     // A clear assessment label in the quote is itself grade context ("FINAL EXAM 30 percent" with no heading).
     const weight = (value: string, quote: string, first: number, id: string, label: string): Candidate =>
       headingAt[i] || ASSESSMENT_NAME.test(label)

@@ -408,6 +408,58 @@ const componentTotalLayout: Row[][] = [
   ],
 ];
 
+// Schedule tables extracted as separate columns. Mimics course-outline tables where the week cells and the topic cells
+// come out as separate blocks of lines (equal counts, same order), as alternating marker and topic lines, or as
+// "Week N Topic" on one line without a colon. Page 5 is an assessment table with equal label and percent counts.
+const columnScheduleLayout: Row[][] = [
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, week block then topic block'),
+    plain('Weekly Schedule'),
+    plain('Week 1'),
+    plain('Week 2'),
+    plain('Week 3'),
+    plain('Vectors and Spaces'),
+    plain('Projection Methods'),
+    plain('Orthogonal Bases'),
+  ],
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, week block with fewer topics'),
+    plain('Weekly Schedule'),
+    plain('Week 4'),
+    plain('Week 5'),
+    plain('Week 6'),
+    plain('Eigenvalue Problems'),
+    plain('Matrix Factoring'),
+  ],
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, marker and topic on alternating lines'),
+    plain('Weekly Schedule'),
+    plain('Week 7'),
+    plain('Least Squares Fitting'),
+    plain('Week 8'),
+    plain('Iterative Solvers'),
+  ],
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, marker and topic on one line'),
+    plain('Weekly Schedule'),
+    [s('Week 9', 50), s('Sparse Systems', 150)],
+    [s('Week 10', 50), s('Error Bounds', 150)],
+  ],
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, label block and weight block with equal counts'),
+    plain('Grading'),
+    plain('Lab Test A'),
+    plain('Lab Test B'),
+    plain('40%'),
+    plain('60%'),
+  ],
+];
+
 async function main() {
   mkdirSync('tests/fixtures', { recursive: true });
   const files: [string, Row[][]][] = [
@@ -418,6 +470,7 @@ async function main() {
     ['REAL-LAYOUT-SYNTHETIC-multipercent', multiPercentLayout],
     ['REAL-LAYOUT-SYNTHETIC-schedule', scheduleLayout],
     ['REAL-LAYOUT-SYNTHETIC-columns-assessment', columnsAssessmentLayout],
+    ['REAL-LAYOUT-SYNTHETIC-column-schedule', columnScheduleLayout],
     ['REAL-LAYOUT-SYNTHETIC-dates', datesLayout],
     ['REAL-LAYOUT-SYNTHETIC-label-window', labelWindowLayout],
     ['REAL-LAYOUT-SYNTHETIC-label-window-gap', labelWindowGapLayout],
