@@ -1,7 +1,7 @@
 import type { IngestedDoc } from '../ingest/ingest';
 import type { ReasonCode } from '../store/receipt';
 import type { Proposal } from '../verify/verify';
-import { assessmentMentions } from '../contradiction/aliases';
+import { ASSESSMENT_NAME, assessmentMentions, isGradeScaleLabel, isScalePercentText } from '../contradiction/aliases';
 import { findDates } from './dates';
 
 /**
@@ -28,6 +28,12 @@ import { findDates } from './dates';
  * A label line and percent line pair only when exactly one percent line follows: two or more percent lines in
  * a row (column layout) are refused as AMBIGUOUS rather than paired by position.
  *
+ * Grade scales and totals are not assessment weights (see isNotWeight): a percent whose label is a letter grade
+ * ("A", "B+"), a total/cumulative/overall/scale row, a range ("90-100%") or a threshold ("90% and above", ">= 90%"),
+ * or that sits in a line or within two lines of a scale/cutoff/threshold word (unless its own label names an
+ * assessment), is NOT attempted at all: it is not an assessment field, so it is neither proposed nor refused.
+ * A single letter inside a longer label with an assessment name ("Lab A 10%") stays a weight.
+ *
  * Abstentions: AMBIGUOUS (two or more percentages or dates in one sentence) and
  * UNLABELLED_VALUE (a percentage with no grade context).
  */
@@ -51,7 +57,20 @@ const DUE = /^(.+?)\s+(?:(?:is|are|will be)\s+)?due\b/i;
 const TOPIC = /^(?:Week|Wk\.?)\s+\d+\s*(?:topics?)?\s*[:\-]\s*(.+?)\s*[.]?$/i;
 const GRADE_CONTEXT = /grade|mark|total|weight/i;
 const GRADING_HEADING = /grad(?:e|ing)|assessment|weight|evaluation/i;
-const NOT_AN_ASSESSMENT = /\b(?:passing|minimum|late|penalty|scale|cutoff|curve|attendance policy)\b/i;
+const NOT_AN_ASSESSMENT = /\b(?:passing|minimum|late|penalty|scale|cutoff|threshold|curve|attendance policy)\b/i;
+/** Scale words on the percent's own line. They exclude it even when the label names an assessment. */
+const LINE_SCALE = /\b(?:scale|cut-?offs?|thresholds?|minimum|at\s+least|or\s+(?:above|higher|better)|and\s+above|below|range)\b/i;
+/** Scale words within two lines. They exclude a percent only when its own label names no assessment. */
+const NEAR_SCALE = /\b(?:scale|cut-?offs?|thresholds?|letter\s+grades?)\b/i;
+
+/**
+ * Whether a percent is a grade-scale, total or threshold figure instead of an assessment weight.
+ * `label` is the text naming the percent, `line` its own text, `near` the page text within two lines of it.
+ */
+function isNotWeight(label: string, line: string, near: string): boolean {
+  if (isScalePercentText(line) || isGradeScaleLabel(label) || LINE_SCALE.test(line)) return true;
+  return NEAR_SCALE.test(near) && !ASSESSMENT_NAME.test(label);
+}
 const HEADING_PREFIX = /^[A-Za-z][A-Za-z ]{0,19}:\s+/;
 const MAX_LABEL_WORDS = 6;
 
@@ -61,7 +80,7 @@ function sentences(line: string): string[] {
 
 const words = (s: string): number => s.trim().split(/\s+/).length;
 
-interface Ctx { page: number; line: number; k: number; gradingHeadingSeen: boolean }
+interface Ctx { page: number; line: number; k: number; gradingHeadingSeen: boolean; near: string }
 
 function fromSentence(sent: string, ctx: Ctx): Candidate | null {
   const id = `${ctx.page}:${ctx.line}:${ctx.k}`;
@@ -91,7 +110,7 @@ function fromSentence(sent: string, ctx: Ctx): Candidate | null {
     // Table form is read from the whole sentence, because its "Label:" is not a heading prefix.
     const m = sm ?? WEIGHT_TABLE.exec(sent);
     const quote = sm ? body : sent;
-    if (m && words(m[1]) <= MAX_LABEL_WORDS && !NOT_AN_ASSESSMENT.test(m[1])) {
+    if (m && words(m[1]) <= MAX_LABEL_WORDS && !NOT_AN_ASSESSMENT.test(m[1]) && !isNotWeight(m[1], sent, ctx.near)) {
       if (pcts.length > 1) {
         return { ...base, field_type: 'assessment_weight', abstain: { value: pcts.join(' | '), reason: 'AMBIGUOUS', scope: `${pcts.length} percentages in one sentence` } };
       }
@@ -116,6 +135,7 @@ function fromText(text: string, ctx: Omit<Ctx, 'k'>): Candidate[] {
 
 const PCT_ONLY = /^\(?(\d+(?:\.\d+)?\s*(?:%|percent))\)?$/i;
 const PCT_TRAILING = /^(.+?)\s+\(?(\d+(?:\.\d+)?\s*(?:%|percent))\)?$/i;
+const nearText = (lines: { text: string }[], i: number): string => lines.slice(Math.max(0, i - 2), i + 3).map((x) => x.text).join(' ');
 const TOPIC_HEADING = /\btopics?\b.*\b(?:lectures?|hours?|weeks?|sessions?)\b/i;
 const TOPIC_ROW = /^(\d{1,2})\.\s+([A-Za-z].*?)\s+(\d{1,2})$/;
 const MAX_LOOKBACK_LINES = 3;
@@ -173,6 +193,7 @@ function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, he
       if (run > 1) {
         out.push({ id: `${page.page}:${l.n}:w`, ...base, field_type: 'assessment_weight', abstain: { value: only[1], reason: 'AMBIGUOUS', scope: `${run} percentages listed in a row, labels cannot be paired by position` } });
       } else if (prev && !covered.has(prev.n) && labelLike(prev.text) && !NOT_AN_ASSESSMENT.test(prev.text) && findDates(prev.text).length === 0) {
+        if (isNotWeight(prev.text, `${prev.text} ${text}`, nearText(lines, i))) continue;
         out.push(weight(only[1], `${prev.text.trim()} ${text}`, prev.n, `${page.page}:${prev.n}:w`));
       } else {
         out.push({ id: `${page.page}:${l.n}:w`, ...base, field_type: 'assessment_weight', abstain: { value: only[1], reason: 'UNLABELLED_VALUE', scope: `no label line directly before the value` } });
@@ -181,6 +202,7 @@ function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, he
     }
     const tr = PCT_TRAILING.exec(text);
     if (tr && (text.match(PCT_G) ?? []).length === 1 && words(tr[1]) <= MAX_LABEL_WORDS && /\p{L}/u.test(tr[1]) && !NOT_AN_ASSESSMENT.test(tr[1])) {
+      if (isNotWeight(tr[1], text, nearText(lines, i))) continue;
       out.push(weight(tr[2], text, l.n, `${page.page}:${l.n}:w`));
       continue;
     }
@@ -299,7 +321,7 @@ export function extractCandidates(doc: IngestedDoc): Candidate[] {
     for (const l of lines) {
       if (GRADING_HEADING.test(l.text) && !/\d\s*(?:%|percent)/.test(l.text)) heading = true;
       headingAt.push(heading);
-      single.set(l.n, fromText(l.text, { page: page.page, line: l.n, gradingHeadingSeen: heading }));
+      single.set(l.n, fromText(l.text, { page: page.page, line: l.n, gradingHeadingSeen: heading, near: nearText(lines, headingAt.length - 1) }));
     }
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i];
@@ -308,8 +330,11 @@ export function extractCandidates(doc: IngestedDoc): Candidate[] {
       // Wrapped sentence: a line that does not end a sentence and has no usable candidate (none, or only an
       // unlabelled-value abstention that the next line may complete), and a next line with none either.
       const weak = own.every((c) => c.abstain?.reason === 'UNLABELLED_VALUE');
-      if (weak && next && !/[.!?:]$/.test(l.text.trim()) && (single.get(next.n) ?? []).length === 0) {
-        const joined = fromText(`${l.text} ${next.text}`, { page: page.page, line: l.n, gradingHeadingSeen: heading });
+      // The next line is never joined when it is itself a grade-scale row ("A: 90%"), or a heading would swallow it.
+      const nextRow = next ? (WEIGHT_TABLE.exec(next.text) ?? PCT_TRAILING.exec(next.text)) : null;
+      const nextIsScale = nextRow !== null && isNotWeight(nextRow[1], next!.text, nearText(lines, i + 1));
+      if (weak && next && !nextIsScale && !/[.!?:]$/.test(l.text.trim()) && (single.get(next.n) ?? []).length === 0) {
+        const joined = fromText(`${l.text} ${next.text}`, { page: page.page, line: l.n, gradingHeadingSeen: heading, near: nearText(lines, i) });
         if (joined.some((c) => c.proposal)) {
           pageOut.push(...joined);
           covered.add(l.n);

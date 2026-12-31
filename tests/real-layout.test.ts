@@ -62,7 +62,9 @@ describe('real-layout multi-page fixture', () => {
     expect(w(/^Midterm-I 30%$/)).toHaveLength(1);
     expect(w(/^Midterm-II 30%$/)).toHaveLength(1);
     expect(w(/^Final 30%$/)).toHaveLength(1);
-    expect(w(/^Total 100%$/)).toHaveLength(1);
+    // A total row is not an assessment weight and is not attempted.
+    expect(w(/^Total 100%$/)).toHaveLength(0);
+    expect(res.units.filter((u) => /Total/.test(JSON.stringify(u.candidate)))).toEqual([]);
     expect(w(/^Home Work \(Please Read\): \(10%\)$/)).toHaveLength(1);
     expect(w(/^Attendance: \(0%\)$/)).toHaveLength(1);
     const exams = res.units.find((u) => u.candidate.abstain && /90%/.test(u.candidate.abstain.value));

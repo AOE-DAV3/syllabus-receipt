@@ -1,4 +1,4 @@
-import { assessmentMentions, normaliseLabel } from './aliases';
+import { assessmentMentions, isGradeScaleLabel, isScalePercentText, normaliseLabel } from './aliases';
 import { findDates } from '../extract/dates';
 
 /** Parsing is done on the verified quote only, so identity never depends on the extractor. */
@@ -25,6 +25,8 @@ export function parseWeight(quote: string): ParsedWeight | null {
   const q = quote.replace(/[\u2010-\u2015\u2212]/g, '-').trim();
   const m = WEIGHT_SENTENCE.exec(q) ?? WEIGHT_TABLE.exec(q) ?? WEIGHT_PLAIN.exec(q);
   if (!m) return null;
+  // Grade-scale rows ("A 90%", "Total 100%", "90-100%") have no identity, whatever quote was verified.
+  if (isGradeScaleLabel(m[1].replace(HEADING_PREFIX, '')) || isGradeScaleLabel(m[1]) || isScalePercentText(q)) return null;
   const label = cleanLabel(m[1]);
   const b = BASIS.exec(q);
   return { label, number: Number(m[2]), basis: b ? b[1].toLowerCase().replace(/\s+/g, ' ').trim() : null };

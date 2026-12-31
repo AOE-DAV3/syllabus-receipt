@@ -129,12 +129,41 @@ const columnLayout: Row[][] = [
   ],
 ];
 
+// Grade scale and total rows next to genuine weights. Mimics a layout where a grading table (weights, a Total row
+// and a cumulative row) is followed by a letter-grade scale written in several styles: one line with a range,
+// signed letters with one threshold, a letter line then a percent line, and "or above" wording.
+const gradeScaleLayout: Row[][] = [
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, grade scale'),
+    plain('Assessment Weights'),
+    [s('Quizzes', 50), s('10%', 400)],
+    [s('Midterm', 50), s('40%', 400)],
+    [s('Cumulative', 50), s('60%', 400)],
+    [s('Final', 50), s('30%', 400)],
+    [s('Homework', 50), s('20%', 400)],
+    [s('Total', 50), s('100%', 400)],
+  ],
+  [
+    plain('Grading scale'),
+    [s('A', 50), s('93-100%', 400)],
+    [s('A-', 50), s('90%', 400)],
+    [s('B+', 50), s('87%', 400)],
+    plain('B'),
+    plain('83%'),
+    plain('A: 90% and above'),
+    plain('C 70% or above'),
+    plain('Overall 100%'),
+  ],
+];
+
 async function main() {
   mkdirSync('tests/fixtures', { recursive: true });
   const files: [string, Row[][]][] = [
     ['REAL-LAYOUT-SYNTHETIC-syllabus', multiLayout],
     ['REAL-LAYOUT-SYNTHETIC-formats', formatsLayout],
     ['REAL-LAYOUT-SYNTHETIC-columns', columnLayout],
+    ['REAL-LAYOUT-SYNTHETIC-gradescale', gradeScaleLayout],
   ];
   for (const [name, pages] of files) writeFileSync(`tests/fixtures/${name}.pdf`, await render(pages));
   console.log(`wrote ${files.length} fixtures`);

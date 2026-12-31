@@ -13,6 +13,11 @@
  * There is no stemming and no fuzzy matching. "lab report 1" and "lab reports" are different
  * items. A label that is not in the table is compared as normalised. The table is fixed in
  * source, written before the seeded set was scored, and not learned from any document.
+ *
+ * Grade scales are not assessments. A weight whose label is a letter grade ("A", "B+", "Grade A") or a
+ * total/cumulative/scale word without an assessment name ("Total", "Cumulative", "Grading scale"), or whose
+ * percent is a range or a threshold, never has an identity (see isGradeScaleLabel and isScalePercentText), so
+ * it can neither be proposed by the extractor nor contradict anything in the detector.
  */
 export const ALIASES: Readonly<Record<string, string>> = {
   'midterm': 'midterm exam',
@@ -93,3 +98,36 @@ export function assessmentMentions(text: string): LabelMention[] {
   const specific = all.filter((m) => m.label !== 'exam' && m.label !== 'test');
   return specific.length > 0 ? specific : all;
 }
+
+/** Single letter grade, optionally signed and optionally followed by a bare number or an "or above" qualifier: "A", "B+", "C 70", "Grade A". */
+const LETTER_LABEL = /^(?:(?:[Ll]etter\s+)?[Gg]rade(?:\s+of)?\s+)?[A-F][+\-\u2212]?(?:\s*[\d\s%.\-\u2013:()=]*|\s+(?:or|and)\s+(?:above|higher|better|below|lower))?$/;
+/** Words that make a label a total or a scale row rather than an assessment. */
+const SCALE_LABEL_WORDS = /\b(?:total|subtotal|cumulative|overall|sum|scale|cut-?offs?|thresholds?|letter)\b/i;
+/** An assessment name inside a label. A prefix match, so plurals are covered. */
+export const ASSESSMENT_NAME = /\b(?:quiz|exam|midterm|mid-term|final|homework|home work|assignment|lab|project|presentation|participation|essay|report|test|paper)/i;
+
+/**
+ * True when a weight label is a letter grade, or a total/cumulative/scale word with no assessment name next to it.
+ * "Lab A" and "Section A" keep their weight: a single letter inside a longer label is a section name, not a grade.
+ * "Total quiz" keeps it too, because the label still names an assessment.
+ */
+export function isGradeScaleLabel(raw: string): boolean {
+  const t = raw.replace(/[\s:]+$/, '').trim();
+  if (LETTER_LABEL.test(t)) return true;
+  return SCALE_LABEL_WORDS.test(t) && !ASSESSMENT_NAME.test(t);
+}
+
+const NUMBER_PCT = '\\d+(?:\\.\\d+)?\\s*(?:%|percent)';
+/** A percent that is a range ("90-100%", "90% - 100%", "90 to 100%") or a threshold (">= 90%", "90% and above", "at least 90%"). */
+const SCALE_PERCENT = new RegExp(
+  [
+    `\\d+(?:\\.\\d+)?\\s*(?:%|percent)\\s*(?:-|\\u2013|\\u2014|to)\\s*${NUMBER_PCT}`,
+    `\\d+(?:\\.\\d+)?(?:-|\\u2013|\\u2014)\\d+(?:\\.\\d+)?\\s*(?:%|percent)`,
+    `\\d+(?:\\.\\d+)?\\s+to\\s+${NUMBER_PCT}`,
+    `(?:>=|=>|>|<=|=<|<|\\u2265|\\u2264)\\s*${NUMBER_PCT}`,
+    `${NUMBER_PCT}\\s*(?:and\\s+(?:above|up|over|higher|more|below|under|lower|less)|or\\s+(?:above|up|over|higher|more|better|below|under|lower|less))`,
+    `\\b(?:at\\s+least|at\\s+most|above|below|minimum|min\\.)\\s+${NUMBER_PCT}`,
+  ].join('|'),
+  'i',
+);
+export const isScalePercentText = (text: string): boolean => SCALE_PERCENT.test(text.replace(/[\u2010-\u2012\u2212]/g, '-'));
