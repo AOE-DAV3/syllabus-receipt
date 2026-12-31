@@ -1,0 +1,19 @@
+body { font-family: system-ui, sans-serif; margin: 0; color: #1d2433; background: #f7f8fa; }
+main { max-width: 960px; margin: 0 auto; padding: 1.5rem; }
+.controls { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; margin: 1rem 0; }
+button { padding: .45rem .8rem; }
+section { background: #fff; border: 1px solid #d5d9e0; border-radius: 6px; padding: 1rem 1.25rem; margin: 1rem 0; }
+.counts { font-weight: 600; }
+.limit { font-size: .9rem; color: #4a5568; }
+.rows { list-style: none; padding: 0; }
+.rows li { padding: .35rem 0; border-top: 1px solid #eceff3; }
+blockquote { margin: .4rem 0; padding: .4rem .75rem; border-left: 3px solid #8a94a6; background: #f1f3f6; }
+.where { font-size: .85rem; color: #4a5568; margin: .2rem 0; }
+.kind { font-size: .8rem; text-transform: uppercase; color: #4a5568; }
+.badge { font-size: .75rem; padding: .05rem .4rem; border-radius: 3px; }
+.badge.ok { background: #d9f2e0; color: #17562b; }
+.badge.refused { background: #e3e8f5; color: #2a3d78; }
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.pair { border-top: 1px solid #eceff3; padding-top: .5rem; }
+.refusals { border-color: #9fb0e0; background: #f6f8fd; }
+.refuse-render { border: 2px solid #b00020; padding: 1rem; background: #fff; }

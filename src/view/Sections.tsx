@@ -1,0 +1,109 @@
+import type { Evidence } from '../store/receipt';
+import type { ContradictionRow, ReceiptRow, RefusalRow, ViewCounts, ViewModel } from './model';
+
+const FIELD_LABEL: Record<string, string> = { assessment_weight: 'Weight', due_date: 'Due date', topic: 'Topic' };
+const label = (t: string): string => FIELD_LABEL[t] ?? t;
+const lines = (e: Evidence): string => (e.line_range[0] === e.line_range[1] ? `line ${e.line_range[0]}` : `lines ${e.line_range[0]} to ${e.line_range[1]}`);
+
+export function CountsHeader({ counts }: { counts: ViewCounts }) {
+  return (
+    <p className="counts" data-testid="counts">
+      Attempted {counts.attempted} = verified {counts.verified} + contradicted {counts.contradicted} + refused {counts.refused}
+    </p>
+  );
+}
+
+export function LimitHeader() {
+  return (
+    <p className="limit" data-testid="limit">
+      Every value here is quoted from the PDF text and found in it character for character after whitespace, quote and hyphen normalisation. Only weights, due dates and topics are looked for. Scanned PDFs have no text layer and are not read.
+    </p>
+  );
+}
+
+export function CleanView({ rows }: { rows: ReceiptRow[] }) {
+  return (
+    <section aria-labelledby="clean-h" data-testid="clean">
+      <h2 id="clean-h">Weights and dates</h2>
+      <LimitHeader />
+      {rows.length === 0 && <p>No uncontradicted weights or dates were verified.</p>}
+      <ul className="rows">
+        {rows.map((r) => (
+          <li key={r.entry.seq}>
+            <details>
+              <summary>
+                <span className="kind">{label(r.field_type)}</span> <strong>{r.evidence.value}</strong>{' '}
+                <span className="badge ok">VERIFIED</span>
+              </summary>
+              <blockquote>{r.evidence.quote_text}</blockquote>
+              <p className="where">page {r.evidence.page}, {lines(r.evidence)}</p>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Side({ e }: { e: Evidence }) {
+  return (
+    <div className="side">
+      <blockquote>{e.quote_text}</blockquote>
+      <p><span className="kind">Value</span> <strong>{e.value}</strong></p>
+      <p className="where">page {e.page}, {lines(e)}</p>
+    </div>
+  );
+}
+
+export function ContradictionLedger({ rows }: { rows: ContradictionRow[] }) {
+  return (
+    <section aria-labelledby="con-h" data-testid="contradictions">
+      <h2 id="con-h">Contradiction ledger</h2>
+      <p>Both statements are kept. This tool does not say which one is right.</p>
+      {rows.length === 0 && <p>No contradictions found among the verified fields.</p>}
+      {rows.map((r, i) => (
+        <article className="pair" key={i}>
+          <h3>{label(r.field_type)}</h3>
+          <div className="sides"><Side e={r.a} /><Side e={r.b} /></div>
+        </article>
+      ))}
+    </section>
+  );
+}
+
+export function RefusalLedger({ rows }: { rows: RefusalRow[] }) {
+  return (
+    <section aria-labelledby="ref-h" data-testid="refusals" className="refusals">
+      <h2 id="ref-h">Refusal ledger</h2>
+      <p>Refusing is a valid result. These fields were found but not stated as verified.</p>
+      {rows.length === 0 && <p>Nothing was refused.</p>}
+      <ul className="rows">
+        {rows.map((r) => (
+          <li key={r.entry.seq}>
+            <span className="kind">{label(r.receipt.field_type)}</span> <span className="badge refused">REFUSED</span>{' '}
+            <code>{r.receipt.reason}</code>
+            {r.receipt.value !== null && <> value <strong>{r.receipt.value}</strong></>}
+            <p className="where">{r.receipt.search_scope}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function ReceiptView({ model }: { model: ViewModel }) {
+  if (!model.ok)
+    return (
+      <p role="alert" className="refuse-render" data-testid="refuse-render">
+        The counts do not reconcile, so nothing is shown. {model.reason}
+      </p>
+    );
+  return (
+    <>
+      <CountsHeader counts={model.counts} />
+      <CleanView rows={model.clean} />
+      <ContradictionLedger rows={model.contradictions} />
+      <RefusalLedger rows={model.refusals} />
+    </>
+  );
+}

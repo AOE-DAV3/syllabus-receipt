@@ -4,5 +4,5 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   base: '/syllabus-receipt/',
   plugins: [react()],
-  test: { include: ['tests/**/*.test.ts', 'src/**/*.test.ts'] },
+  test: { include: ['tests/**/*.test.{ts,tsx}', 'src/**/*.test.ts'] },
 });
