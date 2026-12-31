@@ -4,42 +4,45 @@ Upload a syllabus PDF and get back its assessment weights, due dates and weekly 
 
 ## Status
 
-Early prototype. **Headline: zero unquoted: 202 quotes, 0 failed** (real-20 gate, v2 run). The real-20 numbers below are measured on **draft answer keys; human spot-check still needed**. This round's fixes (tasks 2 to 6) are **NOT measured**: a real-20 re-run is needed, and **no new real-20 numbers are claimed** anywhere in this README. The real-20 PDFs are not in this repository. Live demo: [aoe-dav3.github.io/syllabus-receipt](https://aoe-dav3.github.io/syllabus-receipt/) (deployed via GitHub Pages from `main`).
+Early prototype. **Headline: zero unquoted: 216 quotes, 0 failed (v3)** (real-20 gate). The real-20 numbers below are measured on **draft answer keys; human spot-check still needed**. The v3 run measures the code at `2ffbaa0`. No numbers beyond v3 are claimed anywhere in this README. The real-20 PDFs are not in this repository. Live demo: [aoe-dav3.github.io/syllabus-receipt](https://aoe-dav3.github.io/syllabus-receipt/) (deployed via GitHub Pages from `main`).
 
-## Real-20 results: v1 to v2
+## Real-20 results: v1, v2, v3
 
-**Label: draft answer keys; human spot-check still needed.** The PDFs are not in this repo. v1 is the first run (pre-tuning, at 68ea1dd). v2 is the re-run after fixes 1 to 6 below. Neither describes code changed after that.
+**Label: draft answer keys; human spot-check still needed.** Same 20 PDFs, same draft keys and same adapter in all three runs. The PDFs are not in this repo. v1 is the first run (pre-tuning, at 68ea1dd). v2 is the re-run after fixes 1 to 6 below. v3 is the re-run of the code at `2ffbaa0`. No extractor tuning was done between v3 and this documentation.
 
-| Measure | v1 (before) | v2 (after) |
-| --- | --- | --- |
-| Zero-unquoted gate | PASS, 196 quotes, 0 failed | PASS, 202 quotes, 0 failed |
-| Attempted = verified + contradicted + refused | 143 = 116 + 20 + 7 | 246 = 173 + 9 + 64 |
-| Weights attributed | 47 of 78 | 54 of 78 |
-| Nigerian outlines (weights) | 12 of 12 | 12 of 12 |
-| Dates attributed | 13 of 30 | 13 of 30 (unchanged) |
-| Dates, value found anywhere | 17 of 30 | 17 of 30 |
-| Topics | 29 of 255 | 40 of 255 |
-| Nigerian topics | 1 of 51 | 5 of 51 |
-| Overall | 89 of 363 | 107 of 363 |
-| Correct refusals (known-absent entries) | 0 of 48 | 19 of 48, all via FIELD_ABSENT |
-| Strict reason-matched correct refusals | 0 | 0 of 48, reported separately |
-| Contradictions detected (in scope) | 2 of 6 | 2 of 6 (unchanged, both Virginia Tech) |
-| False contradictions | 15 of 20 | 4 of 9 |
-| Purdue false contradictions | 11 | 0 |
-| AMBIGUOUS refusals | 4 | 16 |
+| Measure | v1 | v2 | v3 |
+| --- | --- | --- | --- |
+| Zero-unquoted gate | PASS, 196 quotes, 0 failed | PASS, 202 quotes, 0 failed | PASS, 216 quotes, 0 failed |
+| Attempted = verified + contradicted + refused | 143 = 116 + 20 + 7 | 246 = 173 + 9 + 64 | 262 = 193 + 7 + 62 |
+| Weights attributed | 47 of 78 | 54 of 78 | 54 of 78 |
+| Nigerian outlines (weights) | 12 of 12 | 12 of 12 | 12 of 12 |
+| Dates attributed | 13 of 30 | 13 of 30 | 13 of 30 |
+| Dates, value found anywhere | 17 of 30 | 17 of 30 | 17 of 30 |
+| Topics | 29 of 255 | 40 of 255 | 55 of 255 |
+| Nigerian topics | 1 of 51 | 5 of 51 | 20 of 51 |
+| Overall | 89 of 363 | 107 of 363 | 122 of 363 |
+| Baseline (naive, for comparison) | 99 of 363 (weights 69, dates 15, topics 15) | same | same |
+| Correct refusals (known-absent entries), all via FIELD_ABSENT | 0 of 48 | 19 of 48 | 19 of 48 |
+| Contradictions detected (in scope) | 2 of 6 (both Virginia Tech) | 2 of 6 (both Virginia Tech) | 2 of 6 (both Virginia Tech) |
+| False contradictions | 15 of 20 | 4 of 9 | 2 of 7 |
+| HKUST DSAA2012 attempted, verified | 0, 0 | 5, 0 | 5, 0 |
+| AMBIGUOUS refusals | 4 | 16 | 16 |
+
+Strict reason-matched correct refusals: 0 of 48 in all three runs, reported separately from the FIELD_ABSENT row above.
 
 Reading the table:
 
-- Attempted grew from 143 to 246, mostly from 47 `FIELD_ABSENT` refusals. Of those 47, 28 are false-absent or unlisted (the field is stated in the document, or not in the key).
-- The naive baseline scores 99 of 363 overall: weights 69, dates 15, topics 15. The pipeline now leads overall (107) and on topics (40 vs 15). The baseline still leads on weights (69 vs 54) and dates (15 vs 13). It attempts everything, including totals and grade scales, and it never refuses, detects contradictions or proves quotes.
-- Topics are still the weakest field, 40 of 255.
-- HKUST DSAA2012: attempted 5, verified 0, refused 5, all `FIELD_ABSENT` (before: attempted 0).
-- Georgia Tech multi-percent weights went from 1 of 6 to 4 of 6, but a false contradiction of 17 vs 37 remains.
-- Carleton: the final worth 30 percent is still refused `UNLABELLED_VALUE` despite a FINAL EXAM line.
-- TAMUSA weights regressed from 5 of 5 to 4 of 5.
-- AMBIGUOUS refusals rose from 4 to 16, several of them on real quotable weights.
+- In v3 the pipeline leads the baseline overall (122 vs 99) and on topics (55 vs 15). The baseline still leads on weights (69 vs 54) and dates (15 vs 13). It attempts everything, including totals and grade scales, and it never refuses, detects contradictions or proves quotes.
+- Topics are the weakest field, 55 of 255.
+- Dates attributed stayed at 13 of 30 in all three runs. 17 of 30 have the value found somewhere in the document.
+- Contradictions detected stayed at 2 of 6 in scope, both Virginia Tech.
+- False contradictions fell from 15 of 20 (v1) to 4 of 9 (v2) to 2 of 7 (v3).
+- HKUST DSAA2012: 5 attempted, 0 verified in v2 and v3, all refused.
+- No document lost coverage from v2 to v3.
+- Known defect: the Carleton-style "FINAL EXAM 30 percent" refusal (`UNLABELLED_VALUE`) is still refused in v3. See Limits.
+- The human spot-check of the draft answer keys is still needed. All numbers above depend on those keys.
 
-Observed failure cases in the v1 run (some persist in v2, see above):
+Observed failure cases in the v1 run (the Carleton one persists in v3):
 
 - Attempted 0 on one column-layout document that has a clear assessment table and a weekly schedule.
 - A final exam worth 30 percent was refused as unlabelled.
@@ -47,7 +50,7 @@ Observed failure cases in the v1 run (some persist in v2, see above):
 
 ### Improvement work behind the v2 run
 
-Fixes 1 to 6 produced the v2 numbers above. Each was also tested on synthetic fixtures. **This round's fixes (tasks 2 to 6) are not part of v2. They are NOT measured. A real-20 re-run is needed, and no new real-20 numbers are claimed.**
+Fixes 1 to 6 produced the v2 numbers above. Each was also tested on synthetic fixtures. The later round of fixes (label window, column schedule blocks, date rows, corroboration, component/total guard, same-page AMBIGUOUS_MATCH) is part of the v3 run at `2ffbaa0`; v3 measures the code as a whole, not each fix on its own.
 
 1. **Grade scales are not weights.** Root cause: any short label followed by a percent was read as an assessment weight, so "A 90%" or "Total 100%" became weights and then contradicted each other. Letter grades, totals, cumulative rows, ranges ("90-100%") and thresholds ("90% and above") are now not attempted at all.
 2. **More topics.** Root cause: only "Week N:" sentences and a few numbered rows were attempted. Schedule rows under a schedule heading (numbered, or starting with a date) and "Lecture/Class/Session/Unit/Module/Part/Chapter N: text" lines are now proposed, each with its exact row as the quote.
@@ -84,9 +87,9 @@ Fixes 1 to 6 produced the v2 numbers above. Each was also tested on synthetic fi
 
 ### Not verified
 
-- The actual PDF that failed is not in the repo. It has not been run through this code.
+- The actual PDF that failed is not in the repo. It has not been run through this code here.
 - A live check on GitHub Pages is pending the user.
-- No real-20 re-run has been done after this round's fixes (tasks 2 to 6). The only real-20 numbers here are the v1 and v2 ones above.
+- The real-20 numbers are on draft answer keys and have not had a human spot-check.
 
 ## Run it
 
@@ -135,13 +138,13 @@ Modules live in `src/<module>/`. Data flows `ingest -> extract -> verify -> cont
 
 ## Metrics
 
-All figures in this section come from commands run in this repository at the current commit. The dataset is two **synthetic** PDFs generated by `scripts/gen-samples.ts` (one with planted contradictions, one clean). The score run date is 2026-12-31 (system clock). These are not real-20 numbers; the real-20 numbers are the v1 and v2 ones above.
+All figures in this section come from commands run in this repository at the current commit. The dataset is two **synthetic** PDFs generated by `scripts/gen-samples.ts` (one with planted contradictions, one clean). The score run date is 2026-12-31 (system clock). These are not real-20 numbers; the real-20 numbers are the v1, v2 and v3 ones above.
 
 `npx vitest run`:
 
 ```
- Test Files  18 passed (18)
-      Tests  236 passed (236)
+ Test Files  24 passed (24)
+      Tests  266 passed (266)
 ```
 
 `npm run score`, total over `benchmark/seeded` (2 documents):
@@ -167,12 +170,14 @@ Per document: the contradictions PDF gives 41 attempted = 16 verified + 24 contr
 ## Limits
 
 - **Scanned PDFs are not read.** There is no OCR. A page with no text layer yields nothing.
-- **No post-round real-20 numbers.** The only real-20 numbers are v1 and v2 above, on draft answer keys that still need a human spot-check. This round's fixes are unmeasured. Everything under Metrics is on synthetic documents.
+- **Real-20 numbers are on draft keys.** The only real-20 numbers are v1, v2 and v3 above, on draft answer keys that still need a human spot-check. Nothing beyond v3 is claimed. Everything under Metrics is on synthetic documents.
+- **Known defect: Carleton-style final exam.** A line such as "FINAL EXAM 30 percent" is still refused as `UNLABELLED_VALUE` in v3, so that weight is not verified. It was not fixed in this round.
+- **Real-20 coverage is partial.** v3 weights are 54 of 78, dates attributed 13 of 30, topics 55 of 255 (weakest), contradictions 2 of 6 in scope, and 2 of 7 contradictions reported were false. Correct refusals are 19 of 48 (all `FIELD_ABSENT`) and 0 of 48 by strict reason match. HKUST had 5 attempted and 0 verified. AMBIGUOUS refusals are 16.
 - **The seeded set is synthetic and tuned by construction.** The extractor and detector were built while looking at these documents, so 12 of 12 recall shows the pipeline works on its own test data, not that it generalises. `public/samples` holds copies of `benchmark/seeded`, so the two scored sets are not independent.
 - **Baseline gate caveat.** The naive baseline copies whole lines, so it also passes the zero-unquoted gate. The gate only separates systems that paraphrase. The contradiction recall (12 of 12 against 0 of 12) is the real difference here.
 - **Extractor limits.** It is rule-based and handles only weights, dates (due and exam) and topics ("Week N", lecture, class, session, unit, module, part and chapter lines (only Week, Lecture, Class and Session lines have a contradiction identity; unit, module, part and chapter lines are proposed and quoted but never contradict, because an outline and a schedule number them separately and may word them differently), and numbered or date-led rows under a schedule heading). It missed 3 of 31 quotable key fields (course title, instructor, late policy), which are outside its scope. **Correct refusals are 0 of 4** on the seeded set: the late, attendance and office-hours items in the key are outside the three extracted types, so they are never attempted and never refused. `FIELD_ABSENT` refusals only cover a weight or date for an exam-type label the document names, or a topic list under a schedule heading, so they do not match those key entries. The only refusal on the samples is `UNLABELLED_VALUE`, on a decoy sentence that is not in the key. `FIELD_ABSENT` means "not quotable by this tool", not "not in the document".
 - **Verification limits.** Spans do not cross pages. Words hyphenated across line ends are not repaired. Year-less dates are verified as written. Year-less dates for the same label are compared with each other (`March 3` vs `March 10` is a contradiction), but a year-less date is never compared with a year-ful one.
-- **Repeated sentences are refused.** If the same quote occurs more than once on the page searched (or more than once across the document when the page is wrong), the verifier refuses with `AMBIGUOUS_MATCH` rather than choosing a location. This is deliberate: it never guesses a location, at the cost of refusing harmless repeats such as a grading sentence in a summary box. The verifier is given a page but no line, so two identical lines on the same page cannot be told apart and stay refused (null quote, page and line range); this is a known limit and no location is picked. The same label and value restated on different pages or lines with identical words are verified separately and folded into the first receipt as `corroborating_locations`; different wording of the same value is not folded, and the UI does not display the extra locations yet.
+- **Repeated sentences are refused.** If the same quote occurs more than once on the page searched (or more than once across the document when the page is wrong), the verifier refuses with `AMBIGUOUS_MATCH` rather than choosing a location. This is deliberate: it never guesses a location, at the cost of refusing harmless repeats such as a grading sentence in a summary box. The verifier is given a page but no line, so two identical lines on the same page cannot be told apart and stay refused (null quote, page and line range); this is a known limit and no location is picked. The same label and value restated on different pages or lines with identical words are verified separately and folded into the first receipt as `corroborating_locations`; different wording of the same value is not folded. The receipt detail shows the extra locations as small "Also stated at" text when present.
 - **Line grouping is only tested on synthetic layouts.** `groupLines` now uses a font-relative baseline tolerance and inserts spaces at gaps, which fixed the superscript and fused-word cases in the fixtures. Other real PDF layouts may still group wrongly. The failure mode is a refusal or lower coverage, not a false verification, because the verifier checks against the same constructed text. Only the real-20 benchmark will show how often this happens.
 - **Real-layout extractor limits.** "Midterm I" is matched case-insensitively, so a sentence such as "Midterm I will ..." could be read as Midterm 1. A word number after a label ("exam one day") could be read as a label number. A day-first date directly after a label word ("Exam 1 April", "Quiz 2 March") is refused as `AMBIGUOUS` because the number may belong to the label; "Quiz 1 March 3" is read as March 3 (this skip applies only after a label word, so "due 1 March 5 pm" is still March 1). A bare "final" counts as a label only as "final exam/test", at the start of a sentence, or ending a clause, and a label followed by words such as review, session, room or meeting ("Exam review session") is not a label, so some real dates in those phrasings produce no candidate. "The final is on May 7.", "The final will be held May 7." and "Final exam period: May 7." are read; "The final exam week is May 7." and "The exam day is May 7." still produce no candidate. The label scan stops at sentence-ending punctuation, so a label in the previous sentence is not attached. Rules like these cannot be complete: an assessment name outside the fixed vocabulary is never proposed. Column-layout percent lists (two or more percent lines in a row), the label lines beside them, date columns beside a table block, and a block of bare week markers followed by a block of topic lines are refused as `AMBIGUOUS`, never paired by position, so a document laid out that way gets refusals instead of verified weights. A label line followed by two date-only lines gives the first date `AMBIGUOUS` and the second is dropped with it. A label, a lone colon line and a percent line are read as one contiguous quote; a blank or unrelated line between a label and its percent still leaves the percent `UNLABELLED_VALUE`. Date labels stay exam-type only (midterm, final, quiz, exam, test), so Assignment, Homework, Project and Lab rows get no date candidate, and year-less numeric dates such as `10/2` are never read as dates. A one-line `Week 7 Least Squares Fitting` row without a colon is proposed but has no contradiction identity, so it never contradicts. A table header row is not a label. A sentence with several percents is split by clause; two percents in one clause, or a percent with no label, are refused as `AMBIGUOUS`. Grade scales, letter grades, totals and ranges ("Total 100%", "A 90%", "90-100%") are not attempted at all, so they appear in neither the verified nor the refused counts; a real weight under a nearby "grading scale" word can be dropped the same way. A no-colon line such as "Midterm 40%" verifies when the label names an assessment, but "Midterm: 30%" with a colon still needs a grading heading, and a bare "30 percent" is refused as `UNLABELLED_VALUE`. Topic rows that name an exam, quiz, holiday or assignment are not topics. A bare "final" mention excludes "final grade", "final project", "final paper", "final report" and "final presentation". Numeric dates that cannot be told apart as dd/mm or mm/dd get no month and are never used for contradictions. An unlabelled date (such as a header or footer date) produces no candidate.
 - **Label aliases.** The alias table is fixed in source (`src/contradiction/aliases.ts`) and never learned from a document. Midterm I, 1, One, #1, Exam 1 spelled "Midterm Exam 1", and "first midterm" are one item (likewise 2 to 4). "Exam 1", "Test 1" and "Quiz 1" keep their own keys: "Exam 1" being the same as "Midterm 1" is unproven, and merging them could report a false contradiction. A bare "midterm" and "Midterm 1" are different items, so they never contradict. A plural such as "midterms 40%" is not aliased to "midterm", because it may be a combined weight. `FIELD_ABSENT` correct refusals are reported separately from strict reason matches in the score output. An assessment name must be a whole word ("Labor Day 10%" is not a weight), and a scale word such as "minimum" only drops the percent in its own clause, while one before the first percent ("Grading scale: ...") drops the sentence. A parenthetical cross-reference such as "(see grading scale below)" is ignored when deciding whether a percent is a scale figure, so the weight beside it is kept; a bare "label N% (remark)" line with no colon or weight verb is still not read, and a scale word elsewhere in the clause still drops the percent. A date whose contiguous quote would also hold another label's percent is refused as `AMBIGUOUS`. Two weights with the same label and different numbers are not reported as a contradiction when either verified quote carries a component or total marker (total, subtotal, combined, overall, each, per, out of, includes, part of, and similar). Both receipts stay verified and no winner is picked. A marker word in an unrelated clause can hide a real contradiction (a miss, never a false report); "of the final grade" is deliberately not a marker. A bare subtotal with no marker word still contradicts. Only weights are guarded.
