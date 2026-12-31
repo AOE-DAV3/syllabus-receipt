@@ -28,6 +28,15 @@ import { findDates } from './dates';
  * A label line and percent line pair only when exactly one percent line follows: two or more percent lines in
  * a row (column layout) are refused as AMBIGUOUS rather than paired by position.
  *
+ * Column layouts (table cells drawn as separate lines, see the long comment above columnBlockCandidates):
+ *  - rows that can be quoted exactly are proposed: "Label N%" on one line, "Label N% <date>" on one line (the weight
+ *    quote is the prefix up to the percent), label line + percent line + date line, and date-only lines directly after
+ *    one such row. A table header (two or more of assessment|component|item, weight|%|percent|worth|points,
+ *    date|due|when, on one line or on adjacent lines) counts as a grading heading and is never a label or a date's label.
+ *  - blocks (all labels, then all percents, then all dates, in either order) are NEVER paired by position. Every label,
+ *    percent and date in such a block still becomes an attempted field, refused AMBIGUOUS with a scope that says why.
+ *  - a line holding two column cells ("Week 1: A   Week 4: B") is not read as one topic: refused AMBIGUOUS.
+ *
  * Grade scales and totals are not assessment weights (see isNotWeight): a percent whose label is a letter grade
  * ("A", "B+"), a total/cumulative/overall/scale row, a range ("90-100%") or a threshold ("90% and above", ">= 90%"),
  * or that sits in a line or within two lines of a scale/cutoff/threshold word (unless its own label names an
@@ -59,6 +68,8 @@ const WEIGHT_SENTENCE = new RegExp(`^(.+?)\\s+${WEIGHT_VERB}\\s+(\\d+(?:\\.\\d+)
 const WEIGHT_TABLE = /^(.+?)\s*[:\-]\s*\(?(\d+(?:\.\d+)?\s*(?:%|percent))/i;
 const DUE = /^(.+?)\s+(?:(?:is|are|will be)\s+)?due\b/i;
 const TOPIC = /^(?:Week|Wk\.?)\s+\d+\s*(?:topics?)?\s*[:\-]\s*(.+?)\s*[.]?$/i;
+/** A topic anchor such as "Week 4:" or "Lecture 2 -". Two on one line mean two table columns were joined. */
+const TOPIC_MARKER_G = /\b(?:Week|Wk\.?|Lecture|Lec|Class|Session|Unit|Module|Chapter)\.?\s+\d{1,2}\s*[:\u2010-\u2015-]/gi;
 const GRADE_CONTEXT = /grade|mark|total|weight/i;
 const GRADING_HEADING = /grad(?:e|ing)|assessment|weight|evaluation/i;
 const NOT_AN_ASSESSMENT = /\b(?:passing|minimum|late|penalty|scale|cutoff|threshold|curve|attendance policy)\b/i;
@@ -91,6 +102,9 @@ function fromSentence(sent: string, ctx: Ctx): Candidate | null {
   const base = { id, page: ctx.page, line: ctx.line };
 
   const t = TOPIC.exec(sent);
+  if (t && t[1].trim() !== '' && (sent.match(TOPIC_MARKER_G) ?? []).length > 1) {
+    return { ...base, field_type: 'topic', abstain: { value: t[1].trim(), reason: 'AMBIGUOUS', scope: 'two topic markers on one line, probably two table columns; the topic text cannot be separated exactly' } };
+  }
   if (t && t[1].trim() !== '') {
     return { ...base, field_type: 'topic', proposal: { field_type: 'topic', value: t[1].trim(), quote_text: sent, page: ctx.page } };
   }
@@ -139,6 +153,8 @@ function fromText(text: string, ctx: Omit<Ctx, 'k'>): Candidate[] {
 
 const PCT_ONLY = /^\(?(\d+(?:\.\d+)?\s*(?:%|percent))\)?$/i;
 const PCT_TRAILING = /^(.+?)\s+\(?(\d+(?:\.\d+)?\s*(?:%|percent))\)?$/i;
+/** "Label N% <rest>": the weight sits mid-line and a date cell follows. The weight quote is the prefix up to the percent. */
+const PCT_ROW_DATE = /^(.+?)\s+(\(?(\d+(?:\.\d+)?\s*(?:%|percent))\)?)(\s+\S.*)$/i;
 const nearText = (lines: { text: string }[], i: number): string => lines.slice(Math.max(0, i - 2), i + 3).map((x) => x.text).join(' ');
 const TOPIC_HEADING = /\btopics?\b.*\b(?:lectures?|hours?|weeks?|sessions?)\b/i;
 const TOPIC_ROW = /^(\d{1,2})\.\s+([A-Za-z].*?)\s+(\d{1,2})$/;
@@ -156,6 +172,7 @@ const NON_TOPIC =
   /\b(?:mid-?terms?|exams?|quiz(?:zes)?|tests?|finals?|due|deadlines?|holidays?|no\s+(?:class(?:es)?|lectures?)|(?:class(?:es)?|lectures?)\s+(?:cancel+ed|suspended)|cancel+ed|breaks?|recess|vacation|reading\s+week|homework|assignments?|labs?|projects?|presentations?|submi(?:t|ssion)s?|review\s+session)\b/i;
 const MAX_TOPIC_WORDS = 12;
 const MAX_LOOKBACK_LINES = 3;
+const WEEKDAY_WORD = '(?:Mon|Tue|Tues|Wed|Thu|Thur|Thurs|Fri|Sat|Sun)(?:day|sday|nesday|rsday|urday)?';
 const MAX_LOOKAHEAD_LINES = 2;
 
 const signature = (t: string): string => t.replace(/\d+/g, '#');
@@ -182,8 +199,52 @@ function furnitureLines(doc: IngestedDoc): Map<number, Set<number>> {
   return out;
 }
 
+/** Words that can appear in a table header cell, with the column kind they name (null: neutral filler). */
+const HEADER_WORD: Record<string, 'label' | 'weight' | 'date' | null> = {
+  assessment: 'label', assessments: 'label', component: 'label', components: 'label', item: 'label', items: 'label',
+  weight: 'weight', weights: 'weight', '%': 'weight', percent: 'weight', percentage: 'weight', worth: 'weight', points: 'weight',
+  date: 'date', dates: 'date', due: 'date', when: 'date',
+  name: null, type: null, of: null, grade: null, '(%)': 'weight',
+};
+/** Column kinds named by a header-cell text, or null when the text holds any word that is not a header word (or a digit). */
+function headerKinds(t: string): Set<string> | null {
+  const ws = t.trim().toLowerCase().split(/\s+/).filter((w) => w !== '');
+  if (ws.length === 0 || ws.length > 5) return null;
+  const kinds = new Set<string>();
+  for (const w of ws) {
+    if (!(w in HEADER_WORD)) return null;
+    const k = HEADER_WORD[w];
+    if (k) kinds.add(k);
+  }
+  return kinds.size > 0 ? kinds : null;
+}
+/** A header cell: one header word group such as "Weight" or "Due date". */
+const isHeaderCell = (t: string): boolean => headerKinds(t) !== null;
+
+/** Line numbers that are table header lines: one line naming two or more column kinds, or adjacent cell lines that do. */
+function headerLines(lines: { n: number; text: string }[]): Set<number> {
+  const out = new Set<number>();
+  for (let i = 0; i < lines.length; i++) {
+    const k = headerKinds(lines[i].text);
+    if (!k) continue;
+    if (k.size >= 2) { out.add(lines[i].n); continue; }
+    // A run of consecutive header cells naming two or more kinds.
+    let a = i;
+    let b = i;
+    while (a > 0 && headerKinds(lines[a - 1].text)) a--;
+    while (b + 1 < lines.length && headerKinds(lines[b + 1].text)) b++;
+    const kinds = new Set<string>();
+    for (let j = a; j <= b; j++) headerKinds(lines[j].text)!.forEach((x) => kinds.add(x));
+    if (kinds.size >= 2) out.add(lines[i].n);
+  }
+  return out;
+}
+
 const labelLike = (t: string): boolean =>
-  /\p{L}/u.test(t) && !/%/.test(t) && words(t) <= MAX_LABEL_WORDS && !/[.;!?]$/.test(t.trim()) && !(GRADING_HEADING.test(t) && !/\d/.test(t));
+  /\p{L}/u.test(t) && !/%/.test(t) && words(t) <= MAX_LABEL_WORDS && !/[.;!?]$/.test(t.trim()) && !(GRADING_HEADING.test(t) && !/\d/.test(t)) && !isHeaderCell(t);
+
+/** True when a line is a label that names an assessment: an exam-type word or an assessment name. */
+const isAssessLabel = (t: string): boolean => ASSESSMENT_NAME.test(t) || assessmentMentions(t).length > 0;
 
 const isShortHeading = (t: string): boolean => t !== '' && words(t) <= 6 && !/[.!?;]$/.test(t) && !/\d/.test(t);
 
@@ -219,12 +280,37 @@ function scheduleTopic(text: string, sched: boolean): string | null {
   return dateRowTopic(text);
 }
 
+/**
+ * Column blocks. When a table is written as a block of label lines, a block of percent lines and a block of date lines
+ * (in any order), the value that belongs to label k is the k-th line of the other block. That is a position pairing,
+ * and it cannot be verified conservatively:
+ *  - the quote must be an exact contiguous span of the page lines, so the quote for label k and its percent k would be
+ *    everything from label k through percent k, which also carries every other label after label k and every percent
+ *    before percent k. Such a quote does not say which percent belongs to which label, so the receipt would show text
+ *    that proves nothing about the pairing, and the contradiction parser would read a quote with several labels;
+ *  - the pairing itself is a guess about how the producer ordered its text (the cell order is not in the text).
+ * So block pairing is never verified, not even when the counts match. Instead every label, percent and date in the
+ * block becomes an attempted field refused AMBIGUOUS, with a scope stating the counts and that the column pairing
+ * was not contiguous. What can be quoted exactly (rows on one line, label/percent/date on adjacent lines) is proposed.
+ * The labels in a block are the assessment-label lines directly before (or after) a run of percent-only lines.
+ */
+function labelBlock(lines: { n: number; text: string }[], covered: Set<number>, from: number, step: 1 | -1): number[] {
+  const out: number[] = [];
+  for (let j = from; j >= 0 && j < lines.length; j += step) {
+    const t = lines[j].text.trim();
+    if (covered.has(lines[j].n) || !labelLike(t) || findDates(t).length > 0 || NOT_AN_ASSESSMENT.test(t)) break;
+    out.push(j);
+  }
+  return out.filter((j) => isAssessLabel(lines[j].text)).sort((a, b) => a - b);
+}
+
 /** Weights and topics in the forms the sentence reader does not handle. Only lines without a candidate are read. */
 function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, headingAt: boolean[], schedulePrior: boolean): Candidate[] {
   const out: Candidate[] = [];
   const { lines } = page;
   let scheduleSeen = false;
   let sched = schedulePrior;
+  const blockSeen = new Set<number>();
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
     const text = l.text.trim();
@@ -248,7 +334,20 @@ function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, he
       for (let j = i + 1; j < lines.length && PCT_ONLY.test(lines[j].text.trim()); j++) run++;
       const prev = lines[i - 1];
       if (run > 1) {
-        out.push({ id: `${page.page}:${l.n}:w`, ...base, field_type: 'assessment_weight', abstain: { value: only[1], reason: 'AMBIGUOUS', scope: `${run} percentages listed in a row, labels cannot be paired by position` } });
+        let first = i;
+        while (first > 0 && PCT_ONLY.test(lines[first - 1].text.trim())) first--;
+        const last = first + run - 1;
+        const labels = [...labelBlock(lines, covered, first - 1, -1), ...labelBlock(lines, covered, last + 1, 1)];
+        const counts = labels.length === 0 ? '' : labels.length === run ? `, ${labels.length} labels and ${run} percentages in separate blocks` : `, ${labels.length} labels but ${run} percentages`;
+        const scope = `${run} percentages listed in a row, labels cannot be paired by position${counts}; column pairing was not contiguous`;
+        out.push({ id: `${page.page}:${l.n}:w`, ...base, field_type: 'assessment_weight', abstain: { value: only[1], reason: 'AMBIGUOUS', scope } });
+        if (i === first) {
+          for (const j of labels) {
+            if (blockSeen.has(lines[j].n)) continue;
+            blockSeen.add(lines[j].n);
+            out.push({ id: `${page.page}:${lines[j].n}:wl`, page: page.page, line: lines[j].n, field_type: 'assessment_weight', abstain: { value: lines[j].text.trim(), reason: 'AMBIGUOUS', scope: `label in a block of ${labels.length} labels beside ${run} percentages; the weight cannot be paired by position, the span from this label to its percent would carry other labels; column pairing was not contiguous` } });
+          }
+        }
       } else if (prev && !covered.has(prev.n) && labelLike(prev.text) && !NOT_AN_ASSESSMENT.test(prev.text) && findDates(prev.text).length === 0) {
         if (isNotWeight(prev.text, `${prev.text} ${text}`, nearText(lines, i))) continue;
         out.push(weight(only[1], `${prev.text.trim()} ${text}`, prev.n, `${page.page}:${prev.n}:w`));
@@ -263,12 +362,22 @@ function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, he
       out.push(weight(tr[2], text, l.n, `${page.page}:${l.n}:w`));
       continue;
     }
+    const rd = PCT_ROW_DATE.exec(text);
+    if (rd && words(rd[1]) <= MAX_LABEL_WORDS && /\p{L}/u.test(rd[1]) && !NOT_AN_ASSESSMENT.test(rd[1]) && findDates(rd[4]).length > 0 && (rd[4].match(PCT_G) ?? []).length === 0) {
+      const quote = text.slice(0, text.length - rd[4].length);
+      if (!isNotWeight(rd[1], quote, nearText(lines, i))) out.push(weight(rd[3], quote, l.n, `${page.page}:${l.n}:w`));
+      continue;
+    }
     const row = TOPIC_ROW.exec(text);
     if (row && scheduleSeen) {
       out.push({ id: `${page.page}:${l.n}:t`, ...base, field_type: 'topic', proposal: { field_type: 'topic', value: row[2].trim(), quote_text: text, page: page.page } });
       continue;
     }
     const topic = scheduleTopic(text, sched);
+    if (topic !== null && LECTURE_TOPIC.test(text) && (text.match(TOPIC_MARKER_G) ?? []).length > 1) {
+      out.push({ id: `${page.page}:${l.n}:t`, ...base, field_type: 'topic', abstain: { value: topic, reason: 'AMBIGUOUS', scope: 'two topic markers on one line, probably two table columns; the topic text cannot be separated exactly' } });
+      continue;
+    }
     if (topic !== null) {
       out.push({ id: `${page.page}:${l.n}:t`, ...base, field_type: 'topic', proposal: { field_type: 'topic', value: topic, quote_text: text, page: page.page } });
     }
@@ -281,7 +390,7 @@ function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, he
  * date split over lines still yields one contiguous quote. A date needs an exam-type label in its own clause:
  * to its left (same line, then up to three short lines back) or, failing that, to its right.
  */
-function widenDates(page: IngestedDoc['pages'][number], covered: Set<number>, furniture: Set<number>): Candidate[] {
+function widenDates(page: IngestedDoc['pages'][number], covered: Set<number>, furniture: Set<number>, headers: Set<number>): Candidate[] {
   const out: Candidate[] = [];
   const { lines } = page;
   const starts: number[] = [];
@@ -298,6 +407,49 @@ function widenDates(page: IngestedDoc['pages'][number], covered: Set<number>, fu
   };
   const lineEnd = (k: number): number => starts[k] + lines[k].text.length;
   const mentions = findDates(stream);
+
+  // Table forms. A date-only line is one date cell. Two or more in a row beside a table block (labels or weights)
+  // are a date column: the date of label k would be the k-th date, a position pairing that no contiguous quote can
+  // express (see labelBlock), so each is refused. A single date-only line directly after one row (label and weight
+  // on one line, or a label line and a weight line) belongs to that row: the quote is the row plus the date.
+  const dateOnly = (k: number): boolean => {
+    const t = lines[k].text.trim();
+    const f = findDates(t);
+    if (f.length !== 1 || f[0].labelNumberClash) return false;
+    return t.replace(f[0].text, '').replace(new RegExp(`\\b${WEEKDAY_WORD}\\b`, 'gi'), '').replace(/[\s,.()\-]/g, '') === '';
+  };
+  const labelRow = (t: string): boolean => {
+    const m = PCT_TRAILING.exec(t.trim());
+    return m !== null && (t.match(PCT_G) ?? []).length === 1 && words(m[1]) <= MAX_LABEL_WORDS && isAssessLabel(m[1]) && !isGradeScaleLabel(m[1]);
+  };
+  const tableLine = (k: number): boolean => {
+    const t = lines[k].text.trim();
+    return !covered.has(lines[k].n) && !furniture.has(lines[k].n) && (PCT_ONLY.test(t) || labelRow(t) || (labelLike(t) && isAssessLabel(t) && findDates(t).length === 0));
+  };
+  const columnDates = new Map<number, number>();
+  for (let k = 0; k < lines.length; k++) {
+    if (!dateOnly(k) || (k > 0 && dateOnly(k - 1))) continue;
+    let e = k;
+    while (e + 1 < lines.length && dateOnly(e + 1)) e++;
+    const n = e - k + 1;
+    const before = k >= 2 && tableLine(k - 1) && tableLine(k - 2);
+    const after = e + 2 < lines.length && tableLine(e + 1) && tableLine(e + 2);
+    if (n >= 2 && (before || after)) for (let j = k; j <= e; j++) columnDates.set(j, n);
+  }
+  /** Row (label+weight line, or label line + weight line) directly before date line k, as its first line index. */
+  const rowBefore = (k: number): number | null => {
+    if (k < 1 || dateOnly(k - 1) || !quoteable(k - 1)) return null;
+    const t = lines[k - 1].text.trim();
+    let first: number;
+    if (labelRow(t)) first = k - 1;
+    else if (PCT_ONLY.test(t) && k >= 2 && quoteable(k - 2) && labelLike(lines[k - 2].text) && isAssessLabel(lines[k - 2].text) && findDates(lines[k - 2].text).length === 0 && !(k >= 3 && PCT_ONLY.test(lines[k - 3].text.trim()))) first = k - 2;
+    else return null;
+    // The line before the row must not be another label or weight: a stack of rows followed by one date is not attributable.
+    if (first >= 1 && tableLine(first - 1)) return null;
+    return quoteable(first) ? first : null;
+  };
+  const quoteable = (k: number): boolean => !covered.has(lines[k].n) && !furniture.has(lines[k].n);
+
   mentions.forEach((d, mi) => {
     const sL = lineIdx(d.start);
     const eL = lineIdx(d.end - 1);
@@ -309,10 +461,29 @@ function widenDates(page: IngestedDoc['pages'][number], covered: Set<number>, fu
       });
       return;
     }
+    if (columnDates.has(sL) && sL === eL && dateOnly(sL)) {
+      out.push({
+        id: `${page.page}:${lines[sL].n}:d${mi}`, page: page.page, line: lines[sL].n, field_type: 'due_date',
+        abstain: { value: d.text, reason: 'AMBIGUOUS', scope: `${columnDates.get(sL)} dates in a column beside a table block; the date cannot be paired to a label by position, column pairing was not contiguous` },
+      });
+      return;
+    }
+    if (sL === eL && dateOnly(sL)) {
+      const first = rowBefore(sL);
+      if (first !== null) {
+        const quote = stream.slice(starts[first], lineEnd(sL));
+        if (new Set(assessmentMentions(quote).map((m) => m.label)).size === 1) {
+          out.push({
+            id: `${page.page}:${lines[first].n}:d${mi}`, page: page.page, line: lines[first].n, field_type: 'due_date',
+            proposal: { field_type: 'due_date', value: d.text, quote_text: quote, page: page.page },
+          });
+          return;
+        }
+      }
+    }
     const prevEnd = mi > 0 ? mentions[mi - 1].end : 0;
     const nextStart = mi + 1 < mentions.length ? mentions[mi + 1].start : stream.length;
     const hasDate = (k: number): boolean => mentions.some((m) => m.start < lineEnd(k) && m.end > starts[k]);
-    const quoteable = (k: number): boolean => !covered.has(lines[k].n) && !furniture.has(lines[k].n);
 
     // Left context: from the clause start on this line, else (when no specific label is there) a few short lines back.
     const sentenceEnd = [...stream.slice(0, d.start).matchAll(/[.!?](?=\s)/g)].pop();
@@ -321,7 +492,7 @@ function widenDates(page: IngestedDoc['pages'][number], covered: Set<number>, fu
     if (left.every((m) => m.label === 'exam' || m.label === 'test') && leftFrom === starts[sL]) {
       for (let k = sL - 1, n = 0; k >= 0 && n < MAX_LOOKBACK_LINES; k--, n++) {
         const t = lines[k].text.trim();
-        if (!quoteable(k) || starts[k] < prevEnd || hasDate(k) || /%/.test(t) || /[.;!?]$/.test(t) || words(t) > MAX_LABEL_WORDS) break;
+        if (!quoteable(k) || headers.has(lines[k].n) || isHeaderCell(lines[k].text) || starts[k] < prevEnd || hasDate(k) || /%/.test(t) || /[.;!?]$/.test(t) || words(t) > MAX_LABEL_WORDS) break;
         leftFrom = starts[k];
       }
       left = assessmentMentions(stream.slice(leftFrom, d.start));
@@ -383,8 +554,9 @@ export function extractCandidates(doc: IngestedDoc): Candidate[] {
     const single = new Map<number, Candidate[]>();
     const headingAt: boolean[] = [];
     let heading = false;
+    const headers = headerLines(lines);
     for (const l of lines) {
-      if (GRADING_HEADING.test(l.text) && !/\d\s*(?:%|percent)/.test(l.text)) heading = true;
+      if ((GRADING_HEADING.test(l.text) && !/\d\s*(?:%|percent)/.test(l.text)) || headers.has(l.n)) heading = true;
       headingAt.push(heading);
       single.set(l.n, fromText(l.text, { page: page.page, line: l.n, gradingHeadingSeen: heading, near: nearText(lines, headingAt.length - 1) }));
     }
@@ -398,7 +570,7 @@ export function extractCandidates(doc: IngestedDoc): Candidate[] {
       // The next line is never joined when it is itself a grade-scale row ("A: 90%"), or a heading would swallow it.
       const nextRow = next ? (WEIGHT_TABLE.exec(next.text) ?? PCT_TRAILING.exec(next.text)) : null;
       const nextIsScale = nextRow !== null && isNotWeight(nextRow[1], next!.text, nearText(lines, i + 1));
-      if (weak && next && !nextIsScale && !/[.!?:]$/.test(l.text.trim()) && (single.get(next.n) ?? []).length === 0) {
+      if (weak && next && !nextIsScale && !headers.has(l.n) && !/[.!?:]$/.test(l.text.trim()) && (single.get(next.n) ?? []).length === 0) {
         const joined = fromText(`${l.text} ${next.text}`, { page: page.page, line: l.n, gradingHeadingSeen: heading, near: nearText(lines, i) });
         if (joined.some((c) => c.proposal)) {
           pageOut.push(...joined);
@@ -416,7 +588,7 @@ export function extractCandidates(doc: IngestedDoc): Candidate[] {
       if (SCHEDULE_HEADING.test(l.text)) scheduleOpen = true;
       else if (OTHER_HEADING.test(l.text)) scheduleOpen = false;
     }
-    const wide = [...widenLines(page, covered, headingAt, schedulePrior), ...widenDates(page, covered, furniture.get(page.page) ?? new Set())];
+    const wide = [...widenLines(page, covered, headingAt, schedulePrior), ...widenDates(page, covered, furniture.get(page.page) ?? new Set(), headers)];
     // Stable merge by starting line: sentence candidates first, widened ones after them on the same line.
     out.push(...[...pageOut, ...wide].map((c, k) => ({ c, k })).sort((x, y) => x.c.line - y.c.line || x.k - y.k).map((x) => x.c));
   }

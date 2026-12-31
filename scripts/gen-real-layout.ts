@@ -192,6 +192,95 @@ const scheduleLayout: Row[][] = [
   ],
 ];
 
+// Assessment tables in column layouts. Mimics course-outline tables whose cells (label, weight, date) sit at separate
+// x positions: a same-line table with a header, the same table written as a label block, then a weight block, then a
+// date block (and with the weight block first), label/weight/date rows on separate lines, and a two-column weekly
+// schedule. Each page uses its own invented labels so pages never contradict each other.
+const columnsAssessmentLayout: Row[][] = [
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, assessment table with cells on one line'),
+    [s('Assessment', 50), s('Weight', 250), s('Due', 400)],
+    [s('Quiz 1', 50), s('10%', 250), s('March 3', 400)],
+    [s('Midterm Exam', 50), s('30%', 250), s('April 7', 400)],
+    [s('Final Exam', 50), s('60%', 250), s('May 5', 400)],
+  ],
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, label block then weight block then date block'),
+    plain('Component'),
+    plain('Worth'),
+    plain('When'),
+    plain('Quiz 3'),
+    plain('Test 1'),
+    plain('Test 2'),
+    plain('10%'),
+    plain('20%'),
+    plain('70%'),
+    plain('June 2'),
+    plain('June 9'),
+    plain('June 16'),
+  ],
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, weight block first'),
+    plain('15%'),
+    plain('25%'),
+    plain('60%'),
+    plain('Quiz 4'),
+    plain('Test 3'),
+    plain('Test 4'),
+    plain('July 7'),
+    plain('July 14'),
+    plain('July 21'),
+  ],
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, one row per three lines'),
+    plain('Item'),
+    plain('Percent'),
+    plain('Date'),
+    plain('Quiz 5'),
+    plain('5%'),
+    plain('August 4'),
+    plain('Test 5'),
+    plain('35%'),
+    plain('August 11'),
+    plain('Test 6'),
+    plain('60%'),
+    plain('August 18'),
+  ],
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, rows then a date column'),
+    [s('Quiz 6', 50), s('10%', 250)],
+    [s('Test 7', 50), s('30%', 250)],
+    [s('Test 8', 50), s('60%', 250)],
+    plain('September 8'),
+    plain('September 15'),
+    plain('September 22'),
+  ],
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, two-column weekly schedule'),
+    plain('Weekly Schedule'),
+    [s('Week 1: Signals and Systems', 50), s('Week 4: Frequency Analysis', 300)],
+    [s('Week 2: Linear Systems', 50), s('Week 5: Digital Filters', 300)],
+    [s('Week 3: Convolution', 50), s('Week 6: Stability', 300)],
+  ],
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, two-column weekly schedule, one column after the other'),
+    plain('Weekly Schedule'),
+    plain('Week 7: Sampling'),
+    plain('Week 8: Aliasing'),
+    plain('Week 9: Transforms'),
+    plain('Week 10: Feedback'),
+    plain('Week 11: Control'),
+    plain('Week 12: Review of Methods'),
+  ],
+];
+
 async function main() {
   mkdirSync('tests/fixtures', { recursive: true });
   const files: [string, Row[][]][] = [
@@ -200,6 +289,7 @@ async function main() {
     ['REAL-LAYOUT-SYNTHETIC-columns', columnLayout],
     ['REAL-LAYOUT-SYNTHETIC-gradescale', gradeScaleLayout],
     ['REAL-LAYOUT-SYNTHETIC-schedule', scheduleLayout],
+    ['REAL-LAYOUT-SYNTHETIC-columns-assessment', columnsAssessmentLayout],
   ];
   for (const [name, pages] of files) writeFileSync(`tests/fixtures/${name}.pdf`, await render(pages));
   console.log(`wrote ${files.length} fixtures`);
