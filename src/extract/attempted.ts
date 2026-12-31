@@ -83,7 +83,7 @@ export function absentCandidates(doc: IngestedDoc, found: Candidate[], isSchedul
     const what = field_type === 'assessment_weight' ? 'a weight' : 'a due or exam date';
     out.push({
       id: `${at.page}:${at.line}:absent:${field_type}:${key}`, field_type, page: at.page, line: at.line,
-      abstain: { value: null, reason: 'FIELD_ABSENT', scope: `all ${pagesSearched} pages searched for ${what} near label ${key}; none stated` },
+      abstain: { value: null, reason: 'FIELD_ABSENT', scope: `all ${pagesSearched} pages searched for ${what} near label ${key}; no candidate accepted by the extractor` },
     });
   };
   for (const [key, at] of firstSeen) {

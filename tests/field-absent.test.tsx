@@ -44,7 +44,7 @@ describe('FIELD_ABSENT refusals (attempted-set rule)', () => {
     const a = absent(res);
     expect(a).toHaveLength(1);
     expect(a[0].field_type).toBe('due_date');
-    expect(a[0].search_scope).toBe('all 1 pages searched for a due or exam date near label midterm exam; none stated');
+    expect(a[0].search_scope).toBe('all 1 pages searched for a due or exam date near label midterm exam; no candidate accepted by the extractor');
     expect(a[0].value).toBeNull();
   });
 

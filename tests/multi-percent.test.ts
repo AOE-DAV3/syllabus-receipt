@@ -112,7 +112,7 @@ describe('no-colon label lines', () => {
 
 describe('parseWeight on per-percent quotes', () => {
   it('reads label, number and basis', () => {
-    expect(parseWeight('midterms 40%')).toMatchObject({ label: 'midterm exam', number: 40, basis: null });
+    expect(parseWeight('midterms 40%')).toMatchObject({ label: 'midterms', number: 40, basis: null });
     expect(parseWeight('FINAL EXAM 30 percent')).toMatchObject({ label: 'final exam', number: 30 });
     expect(parseWeight('best 4 of 5 quizzes 15%')).toMatchObject({ label: 'quizzes', number: 15, basis: 'best 4 of 5' });
     expect(parseWeight('quizzes 15% (lowest dropped)')).toMatchObject({ label: 'quizzes', number: 15, basis: 'lowest dropped' });

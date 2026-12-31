@@ -14,9 +14,8 @@
  * items. A label that is not in the table is compared as normalised. The table is fixed in
  * source, written before the seeded set was scored, and not learned from any document.
  *
- * "midterms" is aliased to "midterm exam" because a multi-percent sentence ("quizzes 10%, midterms 40%") gives
- * the plural as the label of a single percent and the plural names the same item as the singular. Numbered forms
- * ("midterm 1") stay separate. "finals" and "exams" are not aliased: they do not name one item.
+ * "midterms", "finals" and "exams" are not aliased: a plural may be a combined weight ("midterms 40%") and must
+ * not contradict a per-exam weight ("midterm 30%"). Numbered forms ("midterm 1") stay separate.
  *
  * Numbered midterms share ONE identity, "midterm exam N" (N = 1..4 as digit, roman numeral I-IV, or word one-four),
  * whatever the surface form: "Midterm 1", "Midterm I", "Midterm One", "Midterm #1", "Midterm Exam 1", "Midterm Exam
@@ -43,7 +42,6 @@ export const ALIASES: Readonly<Record<string, string>> = {
   'mid term exam': 'midterm exam',
   'midterm examination': 'midterm exam',
   'midterm test': 'midterm exam',
-  'midterms': 'midterm exam',
   'final': 'final exam',
   'final exam': 'final exam',
   'final examination': 'final exam',
@@ -131,8 +129,8 @@ export function assessmentMentions(text: string): LabelMention[] {
 const LETTER_LABEL = /^(?:(?:[Ll]etter\s+)?[Gg]rade(?:\s+of)?\s+)?[A-F][+\-\u2212]?(?:\s*[\d\s%.\-\u2013:()=]*|\s+(?:or|and)\s+(?:above|higher|better|below|lower))?$/;
 /** Words that make a label a total or a scale row rather than an assessment. */
 const SCALE_LABEL_WORDS = /\b(?:total|subtotal|cumulative|overall|sum|scale|cut-?offs?|thresholds?|letter)\b/i;
-/** An assessment name inside a label. A prefix match, so plurals are covered. */
-export const ASSESSMENT_NAME = /\b(?:quiz|exam|midterm|mid-term|final|homework|home work|assignment|lab|project|presentation|participation|essay|report|test|paper)/i;
+/** An assessment name inside a label. Whole words with plural forms, so "Labor" or "Reported" never match. */
+export const ASSESSMENT_NAME = /\b(?:quiz(?:zes|es)?|exams?|examinations?|midterms?|mid-terms?|finals?|homeworks?|home work|assignments?|labs?|laborator(?:y|ies)|projects?|presentations?|participation|essays?|reports?|tests?|papers?)\b/i;
 
 /**
  * True when a weight label is a letter grade, or a total/cumulative/scale word with no assessment name next to it.

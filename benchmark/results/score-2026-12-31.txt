@@ -8,7 +8,7 @@ Counts first, percentages second. Rubric: benchmark/rubric.md (dated 2026-12-31)
   receipts in ledger/output: 6
   coverage: 4 of 7 quotable key fields (57.1%)
   missed quotable fields: 3 [course_title, instructor, late_policy]
-  correct refusals: 0 of 1 key-listed refusals (0.0%); fields of those the system attempted at all: 0
+  correct refusals: 0 of 1 key-listed refusals (0.0%; 0 strict reason matches, 0 via FIELD_ABSENT); fields of those the system attempted at all: 0
   other refusals (not in key): none
   seeded contradiction recall: 0 of 0 (n/a)
   false contradictions on decoys: 0 of 0 decoys; unplanted contradiction pairs: 0
@@ -17,7 +17,7 @@ Counts first, percentages second. Rubric: benchmark/rubric.md (dated 2026-12-31)
   receipts in ledger/output: 7
   coverage: 4 of 7 quotable key fields (57.1%)
   missed quotable fields: 3 [course_title, instructor, late_policy]
-  correct refusals: 0 of 1 key-listed refusals (0.0%); fields of those the system attempted at all: 0
+  correct refusals: 0 of 1 key-listed refusals (0.0%; 0 strict reason matches, 0 via FIELD_ABSENT); fields of those the system attempted at all: 0
   other refusals (not in key): none
   seeded contradiction recall: 0 of 0 (n/a)
   false contradictions on decoys: 0 of 0 decoys; unplanted contradiction pairs: 0
@@ -27,7 +27,7 @@ Counts first, percentages second. Rubric: benchmark/rubric.md (dated 2026-12-31)
   receipts in ledger/output: 65
   coverage: 24 of 24 quotable key fields (100.0%)
   missed quotable fields: 0
-  correct refusals: 0 of 3 key-listed refusals (0.0%); fields of those the system attempted at all: 0
+  correct refusals: 0 of 3 key-listed refusals (0.0%; 0 strict reason matches, 0 via FIELD_ABSENT); fields of those the system attempted at all: 0
   other refusals (not in key): UNLABELLED_VALUE=1
   seeded contradiction recall: 12 of 12 (100.0%)
   false contradictions on decoys: 0 of 3 decoys; unplanted contradiction pairs: 0
@@ -36,7 +36,7 @@ Counts first, percentages second. Rubric: benchmark/rubric.md (dated 2026-12-31)
   receipts in ledger/output: 41
   coverage: 24 of 24 quotable key fields (100.0%)
   missed quotable fields: 0
-  correct refusals: 0 of 3 key-listed refusals (0.0%); fields of those the system attempted at all: 0
+  correct refusals: 0 of 3 key-listed refusals (0.0%; 0 strict reason matches, 0 via FIELD_ABSENT); fields of those the system attempted at all: 0
   other refusals (not in key): none
   seeded contradiction recall: 0 of 12 (0.0%) missed [C01, C02, C03, C04, C05, C06, C07, C08, C09, C10, C11, C12]
   false contradictions on decoys: 0 of 3 decoys; unplanted contradiction pairs: 0
@@ -46,7 +46,7 @@ Counts first, percentages second. Rubric: benchmark/rubric.md (dated 2026-12-31)
   receipts in ledger/output: 71
   coverage: 28 of 31 quotable key fields (90.3%)
   missed quotable fields: 3 [SEEDED-SYNTHETIC-clean-syllabus.pdf:course_title, SEEDED-SYNTHETIC-clean-syllabus.pdf:instructor, SEEDED-SYNTHETIC-clean-syllabus.pdf:late_policy]
-  correct refusals: 0 of 4 key-listed refusals (0.0%); fields of those the system attempted at all: 0
+  correct refusals: 0 of 4 key-listed refusals (0.0%; 0 strict reason matches, 0 via FIELD_ABSENT); fields of those the system attempted at all: 0
   other refusals (not in key): UNLABELLED_VALUE=1
   seeded contradiction recall: 12 of 12 (100.0%)
   false contradictions on decoys: 0 of 3 decoys; unplanted contradiction pairs: 0
@@ -55,7 +55,7 @@ Counts first, percentages second. Rubric: benchmark/rubric.md (dated 2026-12-31)
   receipts in ledger/output: 48
   coverage: 28 of 31 quotable key fields (90.3%)
   missed quotable fields: 3 [SEEDED-SYNTHETIC-clean-syllabus.pdf:course_title, SEEDED-SYNTHETIC-clean-syllabus.pdf:instructor, SEEDED-SYNTHETIC-clean-syllabus.pdf:late_policy]
-  correct refusals: 0 of 4 key-listed refusals (0.0%); fields of those the system attempted at all: 0
+  correct refusals: 0 of 4 key-listed refusals (0.0%; 0 strict reason matches, 0 via FIELD_ABSENT); fields of those the system attempted at all: 0
   other refusals (not in key): none
   seeded contradiction recall: 0 of 12 (0.0%) missed [SEEDED-SYNTHETIC-contradictions.pdf:C01, SEEDED-SYNTHETIC-contradictions.pdf:C02, SEEDED-SYNTHETIC-contradictions.pdf:C03, SEEDED-SYNTHETIC-contradictions.pdf:C04, SEEDED-SYNTHETIC-contradictions.pdf:C05, SEEDED-SYNTHETIC-contradictions.pdf:C06, SEEDED-SYNTHETIC-contradictions.pdf:C07, SEEDED-SYNTHETIC-contradictions.pdf:C08, SEEDED-SYNTHETIC-contradictions.pdf:C09, SEEDED-SYNTHETIC-contradictions.pdf:C10, SEEDED-SYNTHETIC-contradictions.pdf:C11, SEEDED-SYNTHETIC-contradictions.pdf:C12]
   false contradictions on decoys: 0 of 3 decoys; unplanted contradiction pairs: 0
@@ -67,7 +67,7 @@ Counts first, percentages second. Rubric: benchmark/rubric.md (dated 2026-12-31)
   receipts in ledger/output: 6
   coverage: 4 of 7 quotable key fields (57.1%)
   missed quotable fields: 3 [course_title, instructor, late_policy]
-  correct refusals: 0 of 1 key-listed refusals (0.0%); fields of those the system attempted at all: 0
+  correct refusals: 0 of 1 key-listed refusals (0.0%; 0 strict reason matches, 0 via FIELD_ABSENT); fields of those the system attempted at all: 0
   other refusals (not in key): none
   seeded contradiction recall: 0 of 0 (n/a)
   false contradictions on decoys: 0 of 0 decoys; unplanted contradiction pairs: 0
@@ -76,7 +76,7 @@ Counts first, percentages second. Rubric: benchmark/rubric.md (dated 2026-12-31)
   receipts in ledger/output: 7
   coverage: 4 of 7 quotable key fields (57.1%)
   missed quotable fields: 3 [course_title, instructor, late_policy]
-  correct refusals: 0 of 1 key-listed refusals (0.0%); fields of those the system attempted at all: 0
+  correct refusals: 0 of 1 key-listed refusals (0.0%; 0 strict reason matches, 0 via FIELD_ABSENT); fields of those the system attempted at all: 0
   other refusals (not in key): none
   seeded contradiction recall: 0 of 0 (n/a)
   false contradictions on decoys: 0 of 0 decoys; unplanted contradiction pairs: 0
@@ -86,7 +86,7 @@ Counts first, percentages second. Rubric: benchmark/rubric.md (dated 2026-12-31)
   receipts in ledger/output: 65
   coverage: 24 of 24 quotable key fields (100.0%)
   missed quotable fields: 0
-  correct refusals: 0 of 3 key-listed refusals (0.0%); fields of those the system attempted at all: 0
+  correct refusals: 0 of 3 key-listed refusals (0.0%; 0 strict reason matches, 0 via FIELD_ABSENT); fields of those the system attempted at all: 0
   other refusals (not in key): UNLABELLED_VALUE=1
   seeded contradiction recall: 12 of 12 (100.0%)
   false contradictions on decoys: 0 of 3 decoys; unplanted contradiction pairs: 0
@@ -95,7 +95,7 @@ Counts first, percentages second. Rubric: benchmark/rubric.md (dated 2026-12-31)
   receipts in ledger/output: 41
   coverage: 24 of 24 quotable key fields (100.0%)
   missed quotable fields: 0
-  correct refusals: 0 of 3 key-listed refusals (0.0%); fields of those the system attempted at all: 0
+  correct refusals: 0 of 3 key-listed refusals (0.0%; 0 strict reason matches, 0 via FIELD_ABSENT); fields of those the system attempted at all: 0
   other refusals (not in key): none
   seeded contradiction recall: 0 of 12 (0.0%) missed [C01, C02, C03, C04, C05, C06, C07, C08, C09, C10, C11, C12]
   false contradictions on decoys: 0 of 3 decoys; unplanted contradiction pairs: 0
@@ -105,7 +105,7 @@ Counts first, percentages second. Rubric: benchmark/rubric.md (dated 2026-12-31)
   receipts in ledger/output: 71
   coverage: 28 of 31 quotable key fields (90.3%)
   missed quotable fields: 3 [SEEDED-SYNTHETIC-clean-syllabus.pdf:course_title, SEEDED-SYNTHETIC-clean-syllabus.pdf:instructor, SEEDED-SYNTHETIC-clean-syllabus.pdf:late_policy]
-  correct refusals: 0 of 4 key-listed refusals (0.0%); fields of those the system attempted at all: 0
+  correct refusals: 0 of 4 key-listed refusals (0.0%; 0 strict reason matches, 0 via FIELD_ABSENT); fields of those the system attempted at all: 0
   other refusals (not in key): UNLABELLED_VALUE=1
   seeded contradiction recall: 12 of 12 (100.0%)
   false contradictions on decoys: 0 of 3 decoys; unplanted contradiction pairs: 0
@@ -114,7 +114,7 @@ Counts first, percentages second. Rubric: benchmark/rubric.md (dated 2026-12-31)
   receipts in ledger/output: 48
   coverage: 28 of 31 quotable key fields (90.3%)
   missed quotable fields: 3 [SEEDED-SYNTHETIC-clean-syllabus.pdf:course_title, SEEDED-SYNTHETIC-clean-syllabus.pdf:instructor, SEEDED-SYNTHETIC-clean-syllabus.pdf:late_policy]
-  correct refusals: 0 of 4 key-listed refusals (0.0%); fields of those the system attempted at all: 0
+  correct refusals: 0 of 4 key-listed refusals (0.0%; 0 strict reason matches, 0 via FIELD_ABSENT); fields of those the system attempted at all: 0
   other refusals (not in key): none
   seeded contradiction recall: 0 of 12 (0.0%) missed [SEEDED-SYNTHETIC-contradictions.pdf:C01, SEEDED-SYNTHETIC-contradictions.pdf:C02, SEEDED-SYNTHETIC-contradictions.pdf:C03, SEEDED-SYNTHETIC-contradictions.pdf:C04, SEEDED-SYNTHETIC-contradictions.pdf:C05, SEEDED-SYNTHETIC-contradictions.pdf:C06, SEEDED-SYNTHETIC-contradictions.pdf:C07, SEEDED-SYNTHETIC-contradictions.pdf:C08, SEEDED-SYNTHETIC-contradictions.pdf:C09, SEEDED-SYNTHETIC-contradictions.pdf:C10, SEEDED-SYNTHETIC-contradictions.pdf:C11, SEEDED-SYNTHETIC-contradictions.pdf:C12]
   false contradictions on decoys: 0 of 3 decoys; unplanted contradiction pairs: 0

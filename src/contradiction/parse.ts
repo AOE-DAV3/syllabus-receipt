@@ -23,7 +23,7 @@ const TOPIC = /^(?:Week|Wk\.?)\s+(\d+)\s*(?:topics?)?\s*[:\-]\s*(.+?)\s*[.]?$/i;
  * or to weeks, so different numbers never contradict. Date-anchored rows, numbered list rows ("3. Heat") and unnumbered
  * rows have no identity (null) and never contradict.
  */
-const NUMBERED_TOPIC = /^(Lecture|Lec|Class|Session|Unit|Module|Part|Chapter)\.?\s+(\d+)\s*[:.\u2010-\u2015-]\s*(.+?)\s*[.]?$/i;
+const NUMBERED_TOPIC = /^(Lecture|Lec|Class|Session|Unit|Module)\.?\s+(\d+)\s*[:.\u2010-\u2015-]\s*(.+?)\s*[.]?$/i;
 
 function cleanLabel(raw: string): string {
   return normaliseLabel(raw.replace(HEADING_PREFIX, ''));

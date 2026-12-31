@@ -20,6 +20,7 @@
             ],
             "key_refusals": 1,
             "correct_refusals": 0,
+            "correct_refusals_field_absent": 0,
             "key_refusals_attempted": 0,
             "other_refusals": {},
             "planted": 0,
@@ -54,6 +55,7 @@
             ],
             "key_refusals": 1,
             "correct_refusals": 0,
+            "correct_refusals_field_absent": 0,
             "key_refusals_attempted": 0,
             "other_refusals": {},
             "planted": 0,
@@ -79,6 +81,7 @@
             "missed": [],
             "key_refusals": 3,
             "correct_refusals": 0,
+            "correct_refusals_field_absent": 0,
             "key_refusals_attempted": 0,
             "other_refusals": {
               "UNLABELLED_VALUE": 1
@@ -111,6 +114,7 @@
             "missed": [],
             "key_refusals": 3,
             "correct_refusals": 0,
+            "correct_refusals_field_absent": 0,
             "key_refusals_attempted": 0,
             "other_refusals": {},
             "planted": 12,
@@ -157,6 +161,7 @@
           ],
           "key_refusals": 4,
           "correct_refusals": 0,
+          "correct_refusals_field_absent": 0,
           "key_refusals_attempted": 0,
           "other_refusals": {
             "UNLABELLED_VALUE": 1
@@ -185,6 +190,7 @@
           ],
           "key_refusals": 4,
           "correct_refusals": 0,
+          "correct_refusals_field_absent": 0,
           "key_refusals_attempted": 0,
           "other_refusals": {},
           "planted": 12,
@@ -230,6 +236,7 @@
             ],
             "key_refusals": 1,
             "correct_refusals": 0,
+            "correct_refusals_field_absent": 0,
             "key_refusals_attempted": 0,
             "other_refusals": {},
             "planted": 0,
@@ -264,6 +271,7 @@
             ],
             "key_refusals": 1,
             "correct_refusals": 0,
+            "correct_refusals_field_absent": 0,
             "key_refusals_attempted": 0,
             "other_refusals": {},
             "planted": 0,
@@ -289,6 +297,7 @@
             "missed": [],
             "key_refusals": 3,
             "correct_refusals": 0,
+            "correct_refusals_field_absent": 0,
             "key_refusals_attempted": 0,
             "other_refusals": {
               "UNLABELLED_VALUE": 1
@@ -321,6 +330,7 @@
             "missed": [],
             "key_refusals": 3,
             "correct_refusals": 0,
+            "correct_refusals_field_absent": 0,
             "key_refusals_attempted": 0,
             "other_refusals": {},
             "planted": 12,
@@ -367,6 +377,7 @@
           ],
           "key_refusals": 4,
           "correct_refusals": 0,
+          "correct_refusals_field_absent": 0,
           "key_refusals_attempted": 0,
           "other_refusals": {
             "UNLABELLED_VALUE": 1
@@ -395,6 +406,7 @@
           ],
           "key_refusals": 4,
           "correct_refusals": 0,
+          "correct_refusals_field_absent": 0,
           "key_refusals_attempted": 0,
           "other_refusals": {},
           "planted": 12,

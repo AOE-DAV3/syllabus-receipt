@@ -168,6 +168,9 @@ const bareWord = (w: string): string => w.toLowerCase().replace(/^[("']+|[)"',.:
 interface Tok { text: string; start: number; end: number }
 const tokens = (s: string, from: number): Tok[] => [...s.matchAll(/\S+/g)].map((m) => ({ text: m[0], start: from + (m.index as number), end: from + (m.index as number) + m[0].length }));
 
+/** A scale word before the first percent of a sentence ("Grading scale: ...") makes the whole sentence a scale. One after it ("... minimum of 40%") only affects its own clause. */
+const SCALE_LEAD = /\b(?:scale|cut-?offs?|thresholds?)\b/i;
+
 function splitPercents(body: string, sent: string, ctx: Ctx): Candidate[] {
   const id = `${ctx.page}:${ctx.line}:${ctx.k}`;
   const mk = (p: number): { id: string; page: number; line: number } => ({ id: `${id}.${p}`, page: ctx.page, line: ctx.line });
@@ -254,7 +257,7 @@ function splitPercents(body: string, sent: string, ctx: Ctx): Candidate[] {
       abstain = 'a label word before the separator may belong to this percentage';
     }
     const qtext = quote ?? m.text;
-    if (NOT_AN_ASSESSMENT.test(labelForScale) || isNotWeight(labelForScale, sent, ctx.near) || isNotWeight(labelForScale, qtext, ctx.near)) return;
+    if (NOT_AN_ASSESSMENT.test(labelForScale) || isNotWeight(labelForScale, body.slice(cl.s, cl.e), ctx.near) || SCALE_LEAD.test(sent.slice(0, Math.max(0, sent.indexOf(body)) + pctMatches[0].start)) || isNotWeight(labelForScale, qtext, ctx.near)) return;
     drafts.push({ p: idx, value: m.text, quote, abstain, labelled });
   });
   const graded = drafts.some((d) => d.quote !== undefined) || ctx.gradingHeadingSeen || GRADE_CONTEXT.test(body);

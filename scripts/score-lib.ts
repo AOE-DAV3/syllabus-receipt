@@ -66,6 +66,8 @@ export interface DocScore {
   missed: string[];
   key_refusals: number;
   correct_refusals: number;
+  /** Of correct_refusals, those matched only because a FIELD_ABSENT receipt stood in for a NOT_FOUND key reason. */
+  correct_refusals_field_absent: number;
   key_refusals_attempted: number;
   other_refusals: Record<string, number>;
   planted: number;
@@ -95,9 +97,11 @@ export function scoreDoc(doc: IngestedDoc, key: AnswerKey, receipts: Receipt[]):
   }
 
   const refused = receipts.filter((r) => r.status === 'REFUSED');
-  let correctRefusals = 0, attempted = 0;
+  let correctRefusals = 0, viaAbsent = 0, attempted = 0;
   for (const kr of key.refused) {
-    if (refused.some((r) => r.field_type === kr.field_type && r.status === 'REFUSED' && (r.reason === kr.reason || (kr.reason === 'NOT_FOUND' && r.reason === 'FIELD_ABSENT')))) correctRefusals++;
+    const sameType = refused.filter((r) => r.field_type === kr.field_type);
+    if (sameType.some((r) => r.reason === kr.reason)) correctRefusals++;
+    else if (kr.reason === 'NOT_FOUND' && sameType.some((r) => r.reason === 'FIELD_ABSENT')) { correctRefusals++; viaAbsent++; }
     if (receipts.some((r) => r.field_type === kr.field_type)) attempted++;
   }
   const keyed = new Set(key.refused.map((k) => k.field_type));
@@ -137,7 +141,7 @@ export function scoreDoc(doc: IngestedDoc, key: AnswerKey, receipts: Receipt[]):
 
   return {
     file: key.file, receipts_total: receipts.length, quotable: items.length, covered, missed,
-    key_refusals: key.refused.length, correct_refusals: correctRefusals, key_refusals_attempted: attempted, other_refusals: other,
+    key_refusals: key.refused.length, correct_refusals: correctRefusals, correct_refusals_field_absent: viaAbsent, key_refusals_attempted: attempted, other_refusals: other,
     planted: key.contradictions.length, planted_found: plantedFound, missed_contradictions: missedC,
     decoys: key.decoys.length, decoy_false_contradictions: decoyFalse, unplanted_contradiction_pairs: unplanted,
     gate_checked: checked, gate_failed: failures.length, gate_failures: failures,
@@ -151,7 +155,7 @@ export function sumScores(label: string, rows: DocScore[]): DocScore {
   return {
     file: label, receipts_total: sum((r) => r.receipts_total), quotable: sum((r) => r.quotable), covered: sum((r) => r.covered),
     missed: rows.flatMap((r) => r.missed.map((m) => `${r.file}:${m}`)),
-    key_refusals: sum((r) => r.key_refusals), correct_refusals: sum((r) => r.correct_refusals), key_refusals_attempted: sum((r) => r.key_refusals_attempted),
+    key_refusals: sum((r) => r.key_refusals), correct_refusals: sum((r) => r.correct_refusals), correct_refusals_field_absent: sum((r) => r.correct_refusals_field_absent), key_refusals_attempted: sum((r) => r.key_refusals_attempted),
     other_refusals: other, planted: sum((r) => r.planted), planted_found: sum((r) => r.planted_found),
     missed_contradictions: rows.flatMap((r) => r.missed_contradictions.map((m) => `${r.file}:${m}`)),
     decoys: sum((r) => r.decoys), decoy_false_contradictions: sum((r) => r.decoy_false_contradictions),
@@ -169,7 +173,7 @@ export function formatScore(s: DocScore): string[] {
     `  receipts in ledger/output: ${s.receipts_total}`,
     `  coverage: ${s.covered} of ${s.quotable} quotable key fields (${pct(s.covered, s.quotable)})`,
     `  missed quotable fields: ${s.missed.length}${s.missed.length ? ` [${s.missed.join(', ')}]` : ''}`,
-    `  correct refusals: ${s.correct_refusals} of ${s.key_refusals} key-listed refusals (${pct(s.correct_refusals, s.key_refusals)}); fields of those the system attempted at all: ${s.key_refusals_attempted}`,
+    `  correct refusals: ${s.correct_refusals} of ${s.key_refusals} key-listed refusals (${pct(s.correct_refusals, s.key_refusals)}; ${s.correct_refusals - s.correct_refusals_field_absent} strict reason matches, ${s.correct_refusals_field_absent} via FIELD_ABSENT); fields of those the system attempted at all: ${s.key_refusals_attempted}`,
     `  other refusals (not in key): ${other}`,
     `  seeded contradiction recall: ${s.planted_found} of ${s.planted} (${pct(s.planted_found, s.planted)})${s.missed_contradictions.length ? ` missed [${s.missed_contradictions.join(', ')}]` : ''}`,
     `  false contradictions on decoys: ${s.decoy_false_contradictions} of ${s.decoys} decoys; unplanted contradiction pairs: ${s.unplanted_contradiction_pairs}`,
