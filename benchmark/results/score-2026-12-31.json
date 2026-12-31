@@ -1,0 +1,427 @@
+{
+  "run_date": "2026-12-31",
+  "label": "SEEDED / SYNTHETIC documents only. Not the real-20 benchmark.",
+  "sets": {
+    "benchmark/seeded": {
+      "documents": [
+        {
+          "dir": "benchmark/seeded",
+          "file": "SEEDED-SYNTHETIC-clean-syllabus.pdf",
+          "sha256": "0818e289a2916457d53fb4f4b8d2f65874b38f5dce96ec63d3e5c38357e26307",
+          "pipeline": {
+            "file": "SEEDED-SYNTHETIC-clean-syllabus.pdf",
+            "receipts_total": 6,
+            "quotable": 7,
+            "covered": 4,
+            "missed": [
+              "course_title",
+              "instructor",
+              "late_policy"
+            ],
+            "key_refusals": 1,
+            "correct_refusals": 0,
+            "key_refusals_attempted": 0,
+            "other_refusals": {},
+            "planted": 0,
+            "planted_found": 0,
+            "missed_contradictions": [],
+            "decoys": 0,
+            "decoy_false_contradictions": 0,
+            "unplanted_contradiction_pairs": 0,
+            "gate_checked": 6,
+            "gate_failed": 0,
+            "gate_failures": []
+          },
+          "counts": {
+            "attempted": 6,
+            "verified": 6,
+            "contradicted": 0,
+            "refused": 0
+          },
+          "reconciliation": {
+            "ok": true,
+            "detail": "6 + 0 + 0 = 6"
+          },
+          "baseline": {
+            "file": "SEEDED-SYNTHETIC-clean-syllabus.pdf",
+            "receipts_total": 7,
+            "quotable": 7,
+            "covered": 4,
+            "missed": [
+              "course_title",
+              "instructor",
+              "late_policy"
+            ],
+            "key_refusals": 1,
+            "correct_refusals": 0,
+            "key_refusals_attempted": 0,
+            "other_refusals": {},
+            "planted": 0,
+            "planted_found": 0,
+            "missed_contradictions": [],
+            "decoys": 0,
+            "decoy_false_contradictions": 0,
+            "unplanted_contradiction_pairs": 0,
+            "gate_checked": 7,
+            "gate_failed": 0,
+            "gate_failures": []
+          }
+        },
+        {
+          "dir": "benchmark/seeded",
+          "file": "SEEDED-SYNTHETIC-contradictions.pdf",
+          "sha256": "9b082748c20059aa284b9216ba9c6f34d6b574773e7b37bfa93a252ac4b52598",
+          "pipeline": {
+            "file": "SEEDED-SYNTHETIC-contradictions.pdf",
+            "receipts_total": 65,
+            "quotable": 24,
+            "covered": 24,
+            "missed": [],
+            "key_refusals": 3,
+            "correct_refusals": 0,
+            "key_refusals_attempted": 0,
+            "other_refusals": {
+              "UNLABELLED_VALUE": 1
+            },
+            "planted": 12,
+            "planted_found": 12,
+            "missed_contradictions": [],
+            "decoys": 3,
+            "decoy_false_contradictions": 0,
+            "unplanted_contradiction_pairs": 0,
+            "gate_checked": 88,
+            "gate_failed": 0,
+            "gate_failures": []
+          },
+          "counts": {
+            "attempted": 41,
+            "verified": 16,
+            "contradicted": 24,
+            "refused": 1
+          },
+          "reconciliation": {
+            "ok": true,
+            "detail": "16 + 24 + 1 = 41"
+          },
+          "baseline": {
+            "file": "SEEDED-SYNTHETIC-contradictions.pdf",
+            "receipts_total": 41,
+            "quotable": 24,
+            "covered": 24,
+            "missed": [],
+            "key_refusals": 3,
+            "correct_refusals": 0,
+            "key_refusals_attempted": 0,
+            "other_refusals": {},
+            "planted": 12,
+            "planted_found": 0,
+            "missed_contradictions": [
+              "C01",
+              "C02",
+              "C03",
+              "C04",
+              "C05",
+              "C06",
+              "C07",
+              "C08",
+              "C09",
+              "C10",
+              "C11",
+              "C12"
+            ],
+            "decoys": 3,
+            "decoy_false_contradictions": 0,
+            "unplanted_contradiction_pairs": 0,
+            "gate_checked": 41,
+            "gate_failed": 0,
+            "gate_failures": []
+          }
+        }
+      ],
+      "pipeline_total": {
+        "counts": {
+          "attempted": 47,
+          "verified": 22,
+          "contradicted": 24,
+          "refused": 1
+        },
+        "score": {
+          "file": "benchmark/seeded total",
+          "receipts_total": 71,
+          "quotable": 31,
+          "covered": 28,
+          "missed": [
+            "SEEDED-SYNTHETIC-clean-syllabus.pdf:course_title",
+            "SEEDED-SYNTHETIC-clean-syllabus.pdf:instructor",
+            "SEEDED-SYNTHETIC-clean-syllabus.pdf:late_policy"
+          ],
+          "key_refusals": 4,
+          "correct_refusals": 0,
+          "key_refusals_attempted": 0,
+          "other_refusals": {
+            "UNLABELLED_VALUE": 1
+          },
+          "planted": 12,
+          "planted_found": 12,
+          "missed_contradictions": [],
+          "decoys": 3,
+          "decoy_false_contradictions": 0,
+          "unplanted_contradiction_pairs": 0,
+          "gate_checked": 94,
+          "gate_failed": 0,
+          "gate_failures": []
+        }
+      },
+      "baseline_total": {
+        "score": {
+          "file": "benchmark/seeded total",
+          "receipts_total": 48,
+          "quotable": 31,
+          "covered": 28,
+          "missed": [
+            "SEEDED-SYNTHETIC-clean-syllabus.pdf:course_title",
+            "SEEDED-SYNTHETIC-clean-syllabus.pdf:instructor",
+            "SEEDED-SYNTHETIC-clean-syllabus.pdf:late_policy"
+          ],
+          "key_refusals": 4,
+          "correct_refusals": 0,
+          "key_refusals_attempted": 0,
+          "other_refusals": {},
+          "planted": 12,
+          "planted_found": 0,
+          "missed_contradictions": [
+            "SEEDED-SYNTHETIC-contradictions.pdf:C01",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C02",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C03",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C04",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C05",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C06",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C07",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C08",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C09",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C10",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C11",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C12"
+          ],
+          "decoys": 3,
+          "decoy_false_contradictions": 0,
+          "unplanted_contradiction_pairs": 0,
+          "gate_checked": 48,
+          "gate_failed": 0,
+          "gate_failures": []
+        }
+      }
+    },
+    "public/samples": {
+      "documents": [
+        {
+          "dir": "public/samples",
+          "file": "SEEDED-SYNTHETIC-clean-syllabus.pdf",
+          "sha256": "0818e289a2916457d53fb4f4b8d2f65874b38f5dce96ec63d3e5c38357e26307",
+          "pipeline": {
+            "file": "SEEDED-SYNTHETIC-clean-syllabus.pdf",
+            "receipts_total": 6,
+            "quotable": 7,
+            "covered": 4,
+            "missed": [
+              "course_title",
+              "instructor",
+              "late_policy"
+            ],
+            "key_refusals": 1,
+            "correct_refusals": 0,
+            "key_refusals_attempted": 0,
+            "other_refusals": {},
+            "planted": 0,
+            "planted_found": 0,
+            "missed_contradictions": [],
+            "decoys": 0,
+            "decoy_false_contradictions": 0,
+            "unplanted_contradiction_pairs": 0,
+            "gate_checked": 6,
+            "gate_failed": 0,
+            "gate_failures": []
+          },
+          "counts": {
+            "attempted": 6,
+            "verified": 6,
+            "contradicted": 0,
+            "refused": 0
+          },
+          "reconciliation": {
+            "ok": true,
+            "detail": "6 + 0 + 0 = 6"
+          },
+          "baseline": {
+            "file": "SEEDED-SYNTHETIC-clean-syllabus.pdf",
+            "receipts_total": 7,
+            "quotable": 7,
+            "covered": 4,
+            "missed": [
+              "course_title",
+              "instructor",
+              "late_policy"
+            ],
+            "key_refusals": 1,
+            "correct_refusals": 0,
+            "key_refusals_attempted": 0,
+            "other_refusals": {},
+            "planted": 0,
+            "planted_found": 0,
+            "missed_contradictions": [],
+            "decoys": 0,
+            "decoy_false_contradictions": 0,
+            "unplanted_contradiction_pairs": 0,
+            "gate_checked": 7,
+            "gate_failed": 0,
+            "gate_failures": []
+          }
+        },
+        {
+          "dir": "public/samples",
+          "file": "SEEDED-SYNTHETIC-contradictions.pdf",
+          "sha256": "9b082748c20059aa284b9216ba9c6f34d6b574773e7b37bfa93a252ac4b52598",
+          "pipeline": {
+            "file": "SEEDED-SYNTHETIC-contradictions.pdf",
+            "receipts_total": 65,
+            "quotable": 24,
+            "covered": 24,
+            "missed": [],
+            "key_refusals": 3,
+            "correct_refusals": 0,
+            "key_refusals_attempted": 0,
+            "other_refusals": {
+              "UNLABELLED_VALUE": 1
+            },
+            "planted": 12,
+            "planted_found": 12,
+            "missed_contradictions": [],
+            "decoys": 3,
+            "decoy_false_contradictions": 0,
+            "unplanted_contradiction_pairs": 0,
+            "gate_checked": 88,
+            "gate_failed": 0,
+            "gate_failures": []
+          },
+          "counts": {
+            "attempted": 41,
+            "verified": 16,
+            "contradicted": 24,
+            "refused": 1
+          },
+          "reconciliation": {
+            "ok": true,
+            "detail": "16 + 24 + 1 = 41"
+          },
+          "baseline": {
+            "file": "SEEDED-SYNTHETIC-contradictions.pdf",
+            "receipts_total": 41,
+            "quotable": 24,
+            "covered": 24,
+            "missed": [],
+            "key_refusals": 3,
+            "correct_refusals": 0,
+            "key_refusals_attempted": 0,
+            "other_refusals": {},
+            "planted": 12,
+            "planted_found": 0,
+            "missed_contradictions": [
+              "C01",
+              "C02",
+              "C03",
+              "C04",
+              "C05",
+              "C06",
+              "C07",
+              "C08",
+              "C09",
+              "C10",
+              "C11",
+              "C12"
+            ],
+            "decoys": 3,
+            "decoy_false_contradictions": 0,
+            "unplanted_contradiction_pairs": 0,
+            "gate_checked": 41,
+            "gate_failed": 0,
+            "gate_failures": []
+          }
+        }
+      ],
+      "pipeline_total": {
+        "counts": {
+          "attempted": 47,
+          "verified": 22,
+          "contradicted": 24,
+          "refused": 1
+        },
+        "score": {
+          "file": "public/samples total",
+          "receipts_total": 71,
+          "quotable": 31,
+          "covered": 28,
+          "missed": [
+            "SEEDED-SYNTHETIC-clean-syllabus.pdf:course_title",
+            "SEEDED-SYNTHETIC-clean-syllabus.pdf:instructor",
+            "SEEDED-SYNTHETIC-clean-syllabus.pdf:late_policy"
+          ],
+          "key_refusals": 4,
+          "correct_refusals": 0,
+          "key_refusals_attempted": 0,
+          "other_refusals": {
+            "UNLABELLED_VALUE": 1
+          },
+          "planted": 12,
+          "planted_found": 12,
+          "missed_contradictions": [],
+          "decoys": 3,
+          "decoy_false_contradictions": 0,
+          "unplanted_contradiction_pairs": 0,
+          "gate_checked": 94,
+          "gate_failed": 0,
+          "gate_failures": []
+        }
+      },
+      "baseline_total": {
+        "score": {
+          "file": "public/samples total",
+          "receipts_total": 48,
+          "quotable": 31,
+          "covered": 28,
+          "missed": [
+            "SEEDED-SYNTHETIC-clean-syllabus.pdf:course_title",
+            "SEEDED-SYNTHETIC-clean-syllabus.pdf:instructor",
+            "SEEDED-SYNTHETIC-clean-syllabus.pdf:late_policy"
+          ],
+          "key_refusals": 4,
+          "correct_refusals": 0,
+          "key_refusals_attempted": 0,
+          "other_refusals": {},
+          "planted": 12,
+          "planted_found": 0,
+          "missed_contradictions": [
+            "SEEDED-SYNTHETIC-contradictions.pdf:C01",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C02",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C03",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C04",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C05",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C06",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C07",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C08",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C09",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C10",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C11",
+            "SEEDED-SYNTHETIC-contradictions.pdf:C12"
+          ],
+          "decoys": 3,
+          "decoy_false_contradictions": 0,
+          "unplanted_contradiction_pairs": 0,
+          "gate_checked": 48,
+          "gate_failed": 0,
+          "gate_failures": []
+        }
+      }
+    }
+  },
+  "gate_and_reconcile": "PASS"
+}

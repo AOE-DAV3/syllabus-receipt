@@ -6,7 +6,8 @@
     "test": "vitest run",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "gen:samples": "tsx scripts/gen-samples.ts"
+    "gen:samples": "tsx scripts/gen-samples.ts",
+    "score": "tsx scripts/score.ts"
   },
   "keywords": [],
   "author": "",
