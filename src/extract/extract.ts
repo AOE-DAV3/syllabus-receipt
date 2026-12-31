@@ -90,6 +90,8 @@ function isNotWeight(label: string, line: string, near: string): boolean {
   if (isScalePercentText(line) || isGradeScaleLabel(label) || LINE_SCALE.test(line)) return true;
   return NEAR_SCALE.test(near) && !ASSESSMENT_NAME.test(label);
 }
+/** A parenthetical cross-reference such as "(see grading scale below)" points elsewhere and says nothing about this percent. Only "see", "refer to" and "per" openers are removed. */
+const stripXref = (s: string): string => s.replace(/\(\s*(?:see|refer\s+to|per)\b[^)]*\)/gi, '');
 const HEADING_PREFIX = /^[A-Za-z][A-Za-z ]{0,19}:\s+/;
 const MAX_LABEL_WORDS = 6;
 
@@ -133,7 +135,7 @@ function fromSentence(sent: string, ctx: Ctx): Candidate[] {
     // Table form is read from the whole sentence, because its "Label:" is not a heading prefix.
     const m = sm ?? WEIGHT_TABLE.exec(sent);
     const quote = sm ? body : sent;
-    if (m && words(m[1]) <= MAX_LABEL_WORDS && !NOT_AN_ASSESSMENT.test(m[1]) && !isNotWeight(m[1], sent, ctx.near)) {
+    if (m && words(m[1]) <= MAX_LABEL_WORDS && !NOT_AN_ASSESSMENT.test(m[1]) && !isNotWeight(m[1], stripXref(sent), ctx.near)) {
       const hasContext = tableForm ? ctx.gradingHeadingSeen : GRADE_CONTEXT.test(body);
       if (!hasContext) {
         return [{ ...base, field_type: 'assessment_weight', abstain: { value: m[2], reason: 'UNLABELLED_VALUE', scope: `no grade context for the value` } }];
@@ -257,7 +259,7 @@ function splitPercents(body: string, sent: string, ctx: Ctx): Candidate[] {
       abstain = 'a label word before the separator may belong to this percentage';
     }
     const qtext = quote ?? m.text;
-    if (NOT_AN_ASSESSMENT.test(labelForScale) || isNotWeight(labelForScale, body.slice(cl.s, cl.e), ctx.near) || SCALE_LEAD.test(sent.slice(0, Math.max(0, sent.indexOf(body)) + pctMatches[0].start)) || isNotWeight(labelForScale, qtext, ctx.near)) return;
+    if (NOT_AN_ASSESSMENT.test(labelForScale) || isNotWeight(labelForScale, stripXref(body.slice(cl.s, cl.e)), ctx.near) || SCALE_LEAD.test(sent.slice(0, Math.max(0, sent.indexOf(body)) + pctMatches[0].start)) || isNotWeight(labelForScale, qtext, ctx.near)) return;
     drafts.push({ p: idx, value: m.text, quote, abstain, labelled });
   });
   const graded = drafts.some((d) => d.quote !== undefined) || ctx.gradingHeadingSeen || GRADE_CONTEXT.test(body);

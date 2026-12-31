@@ -18,12 +18,13 @@ const DUE_LABEL = /^(.+?)\s+(?:(?:is|are|will be)\s+)?due\b/i;
 const TOPIC = /^(?:Week|Wk\.?)\s+(\d+)\s*(?:topics?)?\s*[:\-]\s*(.+?)\s*[.]?$/i;
 
 /**
- * Topic identity is conservative. "Week N" keeps its label. "Lecture|Lec N", "Class N", "Session N", "Unit N",
- * "Module N", "Part N" and "Chapter N" get their own namespaces ("lecture 3", "unit 3"), never aliased to each other
- * or to weeks, so different numbers never contradict. Date-anchored rows, numbered list rows ("3. Heat") and unnumbered
+ * Topic identity is conservative. "Week N" keeps its label. "Lecture|Lec N", "Class N" and "Session N" get their
+ * own namespaces ("lecture 3"), never aliased to each other or to weeks, so different numbers never contradict. "Unit N",
+ * "Module N", "Part N" and "Chapter N" group content and are numbered again in an outline and in a schedule, so they have
+ * no identity (null) and never contradict. Date-anchored rows, numbered list rows ("3. Heat") and unnumbered
  * rows have no identity (null) and never contradict.
  */
-const NUMBERED_TOPIC = /^(Lecture|Lec|Class|Session|Unit|Module)\.?\s+(\d+)\s*[:.\u2010-\u2015-]\s*(.+?)\s*[.]?$/i;
+const NUMBERED_TOPIC = /^(Lecture|Lec|Class|Session)\.?\s+(\d+)\s*[:.\u2010-\u2015-]\s*(.+?)\s*[.]?$/i;
 
 function cleanLabel(raw: string): string {
   return normaliseLabel(raw.replace(HEADING_PREFIX, ''));

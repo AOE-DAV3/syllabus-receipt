@@ -50,10 +50,11 @@ describe('review fix 2 and 3: a scale clause drops only its own percent', () => 
 });
 
 describe('review fix 4: Part and Chapter lines have no contradiction identity', () => {
-  it('parseTopic returns null for Part and Chapter, and still reads Unit, Module and Lecture', () => {
+  it('parseTopic returns null for Part and Chapter, and Unit and Module, and still reads Lecture, Class and Session', () => {
     expect(parseTopic('Part 1: Multiple choice')).toBeNull();
     expect(parseTopic('Chapter 2: Heat')).toBeNull();
-    expect(parseTopic('Unit 3: Heat')).toMatchObject({ label: 'unit 3' });
+    expect(parseTopic('Unit 3: Heat')).toBeNull();
+    expect(parseTopic('Module 2: Filters')).toBeNull();
     expect(parseTopic('Lecture 4: Light')).toMatchObject({ label: 'lecture 4' });
   });
   it('the extractor still proposes a Part line as a topic', () => {
@@ -83,5 +84,24 @@ describe('review fix 6: FIELD_ABSENT refusals are scored separately', () => {
     const s = scoreDoc(docOf(['x']), key, receipts);
     expect(s.correct_refusals).toBe(2);
     expect(s.correct_refusals_field_absent).toBe(1);
+  });
+});
+
+describe('review fixes 2: cross-reference, UI wording, Unit and Module', () => {
+  it('a trailing "(see grading scale below)" does not drop the weight in its own clause', () => {
+    expect(weightQuotes(['Grading', 'Final exam: 50% (see grading scale below)'])).toEqual(['Final exam: 50% (see grading scale below)']);
+    expect(weightQuotes(['Grading', 'Midterm 30%, final exam 50% (see grading scale below), quizzes 20%'])).toEqual(['Midterm 30%', 'final exam 50%', 'quizzes 20%']);
+  });
+  it('a real scale line is still dropped', () => {
+    expect(weightQuotes(['Grading', 'A 90% or above on the grading scale'])).toEqual([]);
+    expect(weightQuotes(['Grading', 'Final exam 40% minimum to pass'])).toEqual([]);
+  });
+  it('Unit lines in an outline and a schedule with reworded text do not contradict', async () => {
+    const { detectContradictions } = await import('../src/contradiction/detect');
+    const rec = (q: string, i: number) => ({ doc_sha256: 'x', receipt: { field_type: 'topic', status: 'VERIFIED', quote_text: q, value: q, page: 1, line_range: [i + 1, i + 1] } });
+    const run = (qs: string[]) => detectContradictions(qs.map(rec) as never);
+    expect(run(['Unit 1: Foundations of heat', 'Unit 1: Conduction and convection'])).toEqual([]);
+    expect(run(['Module 2: Filters', 'Module 2: Sampling'])).toEqual([]);
+    expect(run(['Lecture 1: Heat', 'Lecture 1: Waves'])).toHaveLength(1);
   });
 });

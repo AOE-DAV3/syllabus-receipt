@@ -72,8 +72,8 @@ describe('topic identity stays conservative', () => {
   it('labels are separate namespaces and unlabelled rows have none', () => {
     expect(parseTopic('Lecture 3: Heat')?.label).toBe('lecture 3');
     expect(parseTopic('Lec 3 - Heat')?.label).toBe('lecture 3');
-    expect(parseTopic('Unit 3: Heat')?.label).toBe('unit 3');
-    expect(parseTopic('Module 3: Heat')?.label).toBe('module 3');
+    expect(parseTopic('Unit 3: Heat')).toBeNull();
+    expect(parseTopic('Module 3: Heat')).toBeNull();
     expect(parseTopic('Week 3: Heat')?.label).toBe('week 3');
     expect(parseTopic('Sep 9 Heat')).toBeNull();
     expect(parseTopic('3. Heat Transfer')).toBeNull();

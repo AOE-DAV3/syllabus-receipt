@@ -120,7 +120,8 @@ describe('FIELD_ABSENT refusals (attempted-set rule)', () => {
     if (!model.ok) throw new Error(model.reason);
     const html = renderToStaticMarkup(<ReceiptView model={model} diagnostics={res.diagnostics} />);
     expect(html).toContain('FIELD_ABSENT');
-    expect(html).toContain('not stated in the document');
+    expect(html).toContain('no candidate accepted by the extractor');
+    expect(html).not.toContain('not stated in the document');
     expect(html).toContain('Search scope: all 1 pages searched for a due or exam date near label midterm exam');
   });
 
