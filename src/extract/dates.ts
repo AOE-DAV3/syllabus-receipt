@@ -1,0 +1,59 @@
+/**
+ * Date mentions shared by the extractor (to find candidates) and the contradiction parser (to read a
+ * verified quote). Three written forms are recognised:
+ *   month first   "March 3", "March 3rd", "March 3, 2027", "December 16th , 2025"
+ *   day first     "3 March", "3rd March", "3 March 2027"
+ *   numeric       "03/03/2026" (only read as a date when day and month cannot be confused, see below)
+ * A mention is only text matching. It is never evidence by itself: the verifier still needs the exact span.
+ */
+const MONTH =
+  '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const YEAR_TAIL = '(?:\\s*,\\s*\\d{4}|\\s+\\d{4})?';
+const SOURCE =
+  `\\b(${MONTH})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?${YEAR_TAIL}\\b` +
+  `|\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MONTH})\\b${YEAR_TAIL}` +
+  '|\\b(\\d{1,2})/(\\d{1,2})/(\\d{4})\\b';
+
+export interface DateMention {
+  text: string;
+  start: number;
+  end: number;
+  /** 0-based month, or null when a numeric date is ambiguous between day-month and month-day. */
+  month: number | null;
+  day: number | null;
+  year: number | null;
+}
+
+const monthIndex = (name: string): number => MONTHS.indexOf(name.slice(0, 3).toLowerCase());
+
+export function findDates(text: string): DateMention[] {
+  const out: DateMention[] = [];
+  for (const m of text.matchAll(new RegExp(SOURCE, 'g'))) {
+    const raw = m[0];
+    const yearM = /[\s,](\d{4})$/.exec(raw);
+    const start = m.index as number;
+    let month: number | null = null;
+    let day: number | null = null;
+    let year: number | null = null;
+    if (m[1] !== undefined) {
+      month = monthIndex(m[1]);
+      day = Number(m[2]);
+      year = yearM ? Number(yearM[1]) : null;
+    } else if (m[4] !== undefined) {
+      month = monthIndex(m[4]);
+      day = Number(m[3]);
+      year = yearM ? Number(yearM[1]) : null;
+    } else {
+      const a = Number(m[5]), b = Number(m[6]);
+      year = Number(m[7]);
+      if (a === b || (b > 12 && a <= 12)) { month = a - 1; day = b; }
+      else if (a > 12 && b <= 12) { month = b - 1; day = a; }
+      else if (a <= 12 && b <= 12) { month = null; day = null; } // 04/05/2026: day-month or month-day, never guessed
+      else continue;
+    }
+    if (month !== null && (day === null || day < 1 || day > 31)) continue;
+    out.push({ text: raw, start, end: start + raw.length, month, day, year });
+  }
+  return out;
+}

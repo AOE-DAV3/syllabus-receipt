@@ -28,6 +28,7 @@ export const ALIASES: Readonly<Record<string, string>> = {
   'quiz': 'quizzes',
   'quizzes': 'quizzes',
   'homework': 'homework',
+  'home work': 'homework',
   'homeworks': 'homework',
   'participation': 'participation',
   'class participation': 'participation',
@@ -39,8 +40,34 @@ export const ALIASES: Readonly<Record<string, string>> = {
   'project proposal': 'project proposal',
 };
 
+/** Parentheticals that add instructions, not identity: "Homework (submit online)". Dropped before comparison. */
+const INSTRUCTION_PAREN = /\s*\((?:please read|submit online|tentative)\)/gi;
+const NUMBERED_MIDTERM = /^mid ?term(?: exam| examination| test)? (i{1,3}|iv|\d{1,2})$/;
+const ROMAN: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4 };
+
 export function normaliseLabel(raw: string): string {
-  let s = raw.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  let s = raw.replace(INSTRUCTION_PAREN, '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
   s = s.replace(/^(?:the|a|an) /, '');
+  const mid = NUMBERED_MIDTERM.exec(s);
+  if (mid) return `midterm exam ${ROMAN[mid[1]] ?? Number(mid[1])}`;
   return ALIASES[s] ?? s;
+}
+
+export interface LabelMention { label: string; start: number; end: number }
+const NUM = '(?:\\d{1,2}|I{1,3}|IV)';
+const ASSESS_RE = new RegExp(
+  `\\b(?:mid-?\\s?term(?:\\s+(?:exam(?:ination)?|test))?(?:[\\s-]+${NUM}\\b)?` +
+    `|final\\b(?!\\s+(?:grade|grades|mark|marks|score|project|paper|report|presentation))(?:\\s+(?:exam(?:ination)?|test)\\b)?` +
+    `|(?:quiz(?:zes)?|exam|test)\\b(?:\\s+${NUM}\\b)?)`,
+  'gi',
+);
+
+/**
+ * Exam-type labels mentioned in free text, in order: midterm (optionally numbered), final, quiz, exam, test.
+ * A bare "exam" or "test" is dropped when a more specific label is also present ("Final Exam ... Exam Date").
+ */
+export function assessmentMentions(text: string): LabelMention[] {
+  const all = [...text.matchAll(ASSESS_RE)].map((m) => ({ label: normaliseLabel(m[0]), start: m.index as number, end: (m.index as number) + m[0].length }));
+  const specific = all.filter((m) => m.label !== 'exam' && m.label !== 'test');
+  return specific.length > 0 ? specific : all;
 }
