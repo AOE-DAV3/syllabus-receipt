@@ -14,6 +14,10 @@
  * items. A label that is not in the table is compared as normalised. The table is fixed in
  * source, written before the seeded set was scored, and not learned from any document.
  *
+ * "midterms" is aliased to "midterm exam" because a multi-percent sentence ("quizzes 10%, midterms 40%") gives
+ * the plural as the label of a single percent and the plural names the same item as the singular. Numbered forms
+ * ("midterm 1") stay separate. "finals" and "exams" are not aliased: they do not name one item.
+ *
  * Grade scales are not assessments. A weight whose label is a letter grade ("A", "B+", "Grade A") or a
  * total/cumulative/scale word without an assessment name ("Total", "Cumulative", "Grading scale"), or whose
  * percent is a range or a threshold, never has an identity (see isGradeScaleLabel and isScalePercentText), so
@@ -26,6 +30,7 @@ export const ALIASES: Readonly<Record<string, string>> = {
   'mid term exam': 'midterm exam',
   'midterm examination': 'midterm exam',
   'midterm test': 'midterm exam',
+  'midterms': 'midterm exam',
   'final': 'final exam',
   'final exam': 'final exam',
   'final examination': 'final exam',

@@ -65,6 +65,7 @@ export interface Candidate {
 }
 
 const PCT_G = /\d+(?:\.\d+)?\s*(?:%|percent)/g;
+const PCT_ANY = /\d+(?:\.\d+)?\s*(?:%|percent)/;
 const WEIGHT_VERB =
   '(?:(?:is|are)\\s+worth|(?:is|are)\\s+weighted(?:\\s+at)?|(?:count|counts|account|accounts)\\s+for|(?:make|makes)\\s+up|(?:is|are))';
 const WEIGHT_SENTENCE = new RegExp(`^(.+?)\\s+${WEIGHT_VERB}\\s+(\\d+(?:\\.\\d+)?\\s*(?:%|percent))`, 'i');
@@ -100,16 +101,16 @@ const words = (s: string): number => s.trim().split(/\s+/).length;
 
 interface Ctx { page: number; line: number; k: number; gradingHeadingSeen: boolean; near: string }
 
-function fromSentence(sent: string, ctx: Ctx): Candidate | null {
+function fromSentence(sent: string, ctx: Ctx): Candidate[] {
   const id = `${ctx.page}:${ctx.line}:${ctx.k}`;
   const base = { id, page: ctx.page, line: ctx.line };
 
   const t = TOPIC.exec(sent);
   if (t && t[1].trim() !== '' && (sent.match(TOPIC_MARKER_G) ?? []).length > 1) {
-    return { ...base, field_type: 'topic', abstain: { value: t[1].trim(), reason: 'AMBIGUOUS', scope: 'two topic markers on one line, probably two table columns; the topic text cannot be separated exactly' } };
+    return [{ ...base, field_type: 'topic', abstain: { value: t[1].trim(), reason: 'AMBIGUOUS', scope: 'two topic markers on one line, probably two table columns; the topic text cannot be separated exactly' } }];
   }
   if (t && t[1].trim() !== '') {
-    return { ...base, field_type: 'topic', proposal: { field_type: 'topic', value: t[1].trim(), quote_text: sent, page: ctx.page } };
+    return [{ ...base, field_type: 'topic', proposal: { field_type: 'topic', value: t[1].trim(), quote_text: sent, page: ctx.page } }];
   }
 
   const body = sent.replace(HEADING_PREFIX, '');
@@ -118,13 +119,14 @@ function fromSentence(sent: string, ctx: Ctx): Candidate | null {
     const m = DUE.exec(body);
     if (m && words(m[1]) <= MAX_LABEL_WORDS) {
       if (dates.length > 1) {
-        return { ...base, field_type: 'due_date', abstain: { value: dates.join(' | '), reason: 'AMBIGUOUS', scope: `${dates.length} dates in one sentence` } };
+        return [{ ...base, field_type: 'due_date', abstain: { value: dates.join(' | '), reason: 'AMBIGUOUS', scope: `${dates.length} dates in one sentence` } }];
       }
-      return { ...base, field_type: 'due_date', proposal: { field_type: 'due_date', value: dates[0] as string, quote_text: body, page: ctx.page } };
+      return [{ ...base, field_type: 'due_date', proposal: { field_type: 'due_date', value: dates[0] as string, quote_text: body, page: ctx.page } }];
     }
   }
 
   const pcts = body.match(PCT_G) ?? [];
+  if (pcts.length > 1) return splitPercents(body, sent, ctx);
   if (pcts.length > 0) {
     const sm = WEIGHT_SENTENCE.exec(body);
     const tableForm = !sm;
@@ -132,24 +134,142 @@ function fromSentence(sent: string, ctx: Ctx): Candidate | null {
     const m = sm ?? WEIGHT_TABLE.exec(sent);
     const quote = sm ? body : sent;
     if (m && words(m[1]) <= MAX_LABEL_WORDS && !NOT_AN_ASSESSMENT.test(m[1]) && !isNotWeight(m[1], sent, ctx.near)) {
-      if (pcts.length > 1) {
-        return { ...base, field_type: 'assessment_weight', abstain: { value: pcts.join(' | '), reason: 'AMBIGUOUS', scope: `${pcts.length} percentages in one sentence` } };
-      }
       const hasContext = tableForm ? ctx.gradingHeadingSeen : GRADE_CONTEXT.test(body);
       if (!hasContext) {
-        return { ...base, field_type: 'assessment_weight', abstain: { value: m[2], reason: 'UNLABELLED_VALUE', scope: `no grade context for the value` } };
+        return [{ ...base, field_type: 'assessment_weight', abstain: { value: m[2], reason: 'UNLABELLED_VALUE', scope: `no grade context for the value` } }];
       }
-      return { ...base, field_type: 'assessment_weight', proposal: { field_type: 'assessment_weight', value: m[2], quote_text: quote, page: ctx.page } };
+      return [{ ...base, field_type: 'assessment_weight', proposal: { field_type: 'assessment_weight', value: m[2], quote_text: quote, page: ctx.page } }];
     }
   }
-  return null;
+  return [];
+}
+
+/**
+ * Multi-percent sentences ("quizzes 10%, midterms 40%, final 30%"). The sentence is cut into clauses at commas,
+ * semicolons and "and|while|but|plus". A clause with exactly one percent is one candidate. Its label is the nearest
+ * assessment vocabulary to the left of the percent in the same clause ("midterms 40%", "FINAL EXAM 30 percent",
+ * "final is worth 30%"), or, when nothing precedes the percent in its clause, to the right ("40% midterms").
+ * The quote is the minimal contiguous span from the label through its percent (a verbatim substring of the sentence),
+ * extended to include a basis phrase of the same clause ("best 4 of 5 quizzes 15%", "quizzes 15% (lowest dropped)").
+ * Abstentions are per percent, never per sentence: AMBIGUOUS when the clause holds two percents without a separator,
+ * when no clause-local assessment label exists, or when a short assessment word stands alone in the clause before
+ * ("Reading and Writing 10%": the label may continue before the "and"). Grade-scale percents (isNotWeight, tested
+ * against the whole sentence and the quote) are dropped without an attempt, as for single percents. Sentences with no
+ * labelled percent and no grade context are not attempted at all.
+ */
+const CLAUSE_SPLIT = /,\s+|;\s*|\s+(?:and|while|but|plus)\s+/gi;
+const LABEL_STOP = new Set(['is', 'are', 'was', 'were', 'be', 'will', 'worth', 'weighted', 'at', 'for', 'of', 'the', 'a', 'an', 'on', 'in', 'to', 'by', 'with', 'as', 'up', 'each', 'or', 'from', 'consists', 'consist', 'counts', 'count', 'makes', 'make', 'accounts', 'account', 'comprises', 'comprise', 'totals', 'total']);
+const MAX_SPLIT_LABEL_WORDS = 4;
+const BASIS_LEFT_G = /best\s+\d+\s+of\s+\d+|\(?lowest[^,;.()]*?(?:dropped|excluded)\)?/gi;
+const BASIS_RIGHT = /^(\s*\(?\s*(?:best\s+\d+\s+of\s+\d+|lowest[^,;.()]*?(?:dropped|excluded)|drop(?:s|ped|ping)?\s+[^,;.()]+|averag(?:e|ed)\s+(?:of|over)\s+[^,;.()]+))(\s*\))?/i;
+const TRAILING_VERB = new RegExp(`\\s+${WEIGHT_VERB}$`, 'i');
+const bareWord = (w: string): string => w.toLowerCase().replace(/^[("']+|[)"',.:;]+$/g, '');
+
+interface Tok { text: string; start: number; end: number }
+const tokens = (s: string, from: number): Tok[] => [...s.matchAll(/\S+/g)].map((m) => ({ text: m[0], start: from + (m.index as number), end: from + (m.index as number) + m[0].length }));
+
+function splitPercents(body: string, sent: string, ctx: Ctx): Candidate[] {
+  const id = `${ctx.page}:${ctx.line}:${ctx.k}`;
+  const mk = (p: number): { id: string; page: number; line: number } => ({ id: `${id}.${p}`, page: ctx.page, line: ctx.line });
+  const pctMatches = [...body.matchAll(PCT_G)].map((m) => ({ text: m[0], start: m.index as number, end: (m.index as number) + m[0].length }));
+  // Clause ranges.
+  const clauses: { s: number; e: number }[] = [];
+  let at = 0;
+  for (const d of body.matchAll(CLAUSE_SPLIT)) {
+    clauses.push({ s: at, e: d.index as number });
+    at = (d.index as number) + d[0].length;
+  }
+  clauses.push({ s: at, e: body.length });
+
+  type Draft = { p: number; value: string; quote?: string; abstain?: string; labelled: boolean };
+  const drafts: Draft[] = [];
+  let p = 0;
+  clauses.forEach((cl, ci) => {
+    const inside = pctMatches.filter((m) => m.start >= cl.s && m.end <= cl.e);
+    if (inside.length === 0) return;
+    if (inside.length > 1) {
+      // Ranges and thresholds ("90% - 100%") are scale figures, not weights, whatever precedes them.
+      if (isNotWeight(body.slice(cl.s, inside[0].start), body.slice(cl.s, cl.e), ctx.near)) return;
+      for (const m of inside) drafts.push({ p: p++, value: m.text, abstain: `${inside.length} percentages in one clause with no separator between them`, labelled: false });
+      return;
+    }
+    const m = inside[0];
+    const idx = p++;
+    const leftRaw = body.slice(cl.s, m.start);
+    // Text before the percent without a trailing separator, "(" or weight verb ("is worth").
+    let left = leftRaw.replace(/[\s:(\-\u2010-\u2015]+$/, '');
+    const hadParen = /\(\s*$/.test(leftRaw);
+    left = left.replace(TRAILING_VERB, '').replace(/[\s:\-\u2010-\u2015]+$/, '');
+    const leftBase = cl.s + (leftRaw.length - leftRaw.trimStart().length);
+    const spans = [...left.matchAll(BASIS_LEFT_G)].map((b) => ({ s: cl.s + (b.index as number), e: cl.s + (b.index as number) + b[0].length }));
+    const inBasis = (t: Tok): boolean => spans.some((x) => t.start >= x.s && t.end <= x.e);
+    const toks = tokens(left.slice(leftBase - cl.s), leftBase);
+    let from = toks.length;
+    let used = 0;
+    for (let i = toks.length - 1; i >= 0; i--) {
+      const t = toks[i];
+      if (inBasis(t)) { from = i; continue; }
+      if (LABEL_STOP.has(bareWord(t.text)) || /:$/.test(t.text) || used >= MAX_SPLIT_LABEL_WORDS) break;
+      from = i;
+      used++;
+    }
+    const labelToks = toks.slice(from).filter((t) => !inBasis(t));
+    const labelText = labelToks.map((t) => t.text).join(' ');
+    let quote: string | undefined;
+    let labelForScale = left;
+    let labelled = false;
+    let abstain: string | undefined;
+    const end = m.end + (hadParen && body[m.end] === ')' ? 1 : 0);
+    if (ASSESSMENT_NAME.test(labelText)) {
+      const qs = toks[from].start;
+      let qe = end;
+      const bm = BASIS_RIGHT.exec(body.slice(end, cl.e));
+      if (bm) qe = end + bm[1].length + (bm[2] ? bm[2].length : 0);
+      quote = body.slice(qs, qe);
+      labelForScale = labelText;
+      labelled = true;
+    } else {
+      const right = body.slice(m.end, cl.e);
+      const rt = tokens(right, m.end);
+      let n = 0;
+      for (const t of rt) {
+        if (LABEL_STOP.has(bareWord(t.text)) || n >= MAX_SPLIT_LABEL_WORDS) break;
+        n++;
+      }
+      const rl = rt.slice(0, n);
+      const rlJoined = rl.map((t) => t.text).join(' ');
+      const rlText = rlJoined.replace(/[.,;:!?)]+$/, '');
+      // Percent first ("40% midterms"): the clause before the percent is lead-in prose without assessment vocabulary.
+      if (n > 0 && ASSESSMENT_NAME.test(rlText) && !isNotWeight(left, body.slice(cl.s, cl.e), ctx.near)) {
+        quote = body.slice(m.start, rl[n - 1].end - (rlJoined.length - rlText.length));
+        labelForScale = rlText;
+        labelled = true;
+      }
+    }
+    if (quote === undefined) abstain = left === '' ? 'no assessment label in the clause of this percentage' : 'no clear assessment label next to this percentage';
+    // An assessment word standing alone in the clause before may be the start of this label ("Reading and Writing 10%").
+    const prev = ci > 0 ? body.slice(clauses[ci - 1].s, clauses[ci - 1].e) : '';
+    if (quote !== undefined && prev !== '' && !PCT_ANY.test(prev) && words(prev) <= 3 && ASSESSMENT_NAME.test(prev) && !/\d/.test(prev)) {
+      quote = undefined;
+      abstain = 'a label word before the separator may belong to this percentage';
+    }
+    const qtext = quote ?? m.text;
+    if (NOT_AN_ASSESSMENT.test(labelForScale) || isNotWeight(labelForScale, sent, ctx.near) || isNotWeight(labelForScale, qtext, ctx.near)) return;
+    drafts.push({ p: idx, value: m.text, quote, abstain, labelled });
+  });
+  const graded = drafts.some((d) => d.quote !== undefined) || ctx.gradingHeadingSeen || GRADE_CONTEXT.test(body);
+  if (!graded) return [];
+  return drafts.map((d) =>
+    d.quote !== undefined
+      ? { ...mk(d.p), field_type: 'assessment_weight' as const, proposal: { field_type: 'assessment_weight' as const, value: d.value, quote_text: d.quote, page: ctx.page } }
+      : { ...mk(d.p), field_type: 'assessment_weight' as const, abstain: { value: d.value, reason: 'AMBIGUOUS' as const, scope: d.abstain ?? 'no clear label' } },
+  );
 }
 
 function fromText(text: string, ctx: Omit<Ctx, 'k'>): Candidate[] {
   const out: Candidate[] = [];
   sentences(text).forEach((s, k) => {
-    const c = fromSentence(s, { ...ctx, k });
-    if (c) out.push(c);
+    out.push(...fromSentence(s, { ...ctx, k }));
   });
   return out;
 }
@@ -325,8 +445,9 @@ function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, he
     }
     if (TOPIC_HEADING.test(text)) sched = true;
     if (covered.has(l.n)) continue;
-    const weight = (value: string, quote: string, first: number, id: string): Candidate =>
-      headingAt[i]
+    // A clear assessment label in the quote is itself grade context ("FINAL EXAM 30 percent" with no heading).
+    const weight = (value: string, quote: string, first: number, id: string, label: string): Candidate =>
+      headingAt[i] || ASSESSMENT_NAME.test(label)
         ? { id, ...base, line: first, field_type: 'assessment_weight', proposal: { field_type: 'assessment_weight', value, quote_text: quote, page: page.page } }
         : { id, ...base, line: first, field_type: 'assessment_weight', abstain: { value, reason: 'UNLABELLED_VALUE', scope: `no grade context for the value` } };
 
@@ -353,7 +474,7 @@ function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, he
         }
       } else if (prev && !covered.has(prev.n) && labelLike(prev.text) && !NOT_AN_ASSESSMENT.test(prev.text) && findDates(prev.text).length === 0) {
         if (isNotWeight(prev.text, `${prev.text} ${text}`, nearText(lines, i))) continue;
-        out.push(weight(only[1], `${prev.text.trim()} ${text}`, prev.n, `${page.page}:${prev.n}:w`));
+        out.push(weight(only[1], `${prev.text.trim()} ${text}`, prev.n, `${page.page}:${prev.n}:w`, prev.text));
       } else {
         out.push({ id: `${page.page}:${l.n}:w`, ...base, field_type: 'assessment_weight', abstain: { value: only[1], reason: 'UNLABELLED_VALUE', scope: `no label line directly before the value` } });
       }
@@ -362,13 +483,13 @@ function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, he
     const tr = PCT_TRAILING.exec(text);
     if (tr && (text.match(PCT_G) ?? []).length === 1 && words(tr[1]) <= MAX_LABEL_WORDS && /\p{L}/u.test(tr[1]) && !NOT_AN_ASSESSMENT.test(tr[1])) {
       if (isNotWeight(tr[1], text, nearText(lines, i))) continue;
-      out.push(weight(tr[2], text, l.n, `${page.page}:${l.n}:w`));
+      out.push(weight(tr[2], text, l.n, `${page.page}:${l.n}:w`, tr[1]));
       continue;
     }
     const rd = PCT_ROW_DATE.exec(text);
     if (rd && words(rd[1]) <= MAX_LABEL_WORDS && /\p{L}/u.test(rd[1]) && !NOT_AN_ASSESSMENT.test(rd[1]) && findDates(rd[4]).length > 0 && (rd[4].match(PCT_G) ?? []).length === 0) {
       const quote = text.slice(0, text.length - rd[4].length);
-      if (!isNotWeight(rd[1], quote, nearText(lines, i))) out.push(weight(rd[3], quote, l.n, `${page.page}:${l.n}:w`));
+      if (!isNotWeight(rd[1], quote, nearText(lines, i))) out.push(weight(rd[3], quote, l.n, `${page.page}:${l.n}:w`, rd[1]));
       continue;
     }
     const row = TOPIC_ROW.exec(text);

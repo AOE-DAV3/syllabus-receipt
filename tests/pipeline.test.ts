@@ -31,7 +31,9 @@ describe('extractor', () => {
   });
   it('abstains on two percentages or two dates in one sentence', () => {
     const c = extractCandidates(mk(['Midterm is worth 20% or 30% of the grade.', 'Report is due on May 1, 2027 or May 8, 2027.']));
-    expect(c.map((x) => x.abstain?.reason)).toEqual(['AMBIGUOUS', 'AMBIGUOUS']);
+    // Fix 5: multi-percent sentences refuse per percent. "20% or 30%" has two percents in one clause, so each is
+    // refused on its own (two refusals), plus the one refusal for the two dates.
+    expect(c.map((x) => x.abstain?.reason)).toEqual(['AMBIGUOUS', 'AMBIGUOUS', 'AMBIGUOUS']);
   });
   it('reads "label: N%" only under a grading heading', () => {
     expect(extractCandidates(mk(['Midterm: 30%']))[0].abstain?.reason).toBe('UNLABELLED_VALUE');

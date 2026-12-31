@@ -29,14 +29,33 @@ function cleanLabel(raw: string): string {
   return normaliseLabel(raw.replace(HEADING_PREFIX, ''));
 }
 
+const PCT_AT = /\d+(?:\.\d+)?\s*(?:%|percent)/i;
+/** "30% quizzes": percent first, label after it (a per-percent quote of a multi-percent sentence). */
+const WEIGHT_LEADING = /^\(?(\d+(?:\.\d+)?)\s*(?:%|percent)\)?\s+(.+)$/i;
+const LEADING_BASIS = /^best \d+ of \d+\s+/i;
+/** A basis phrase after the percent ("quizzes 15% (lowest dropped)"). */
+const TRAILING_BASIS = /^[\s,;(]*((?:best \d+ of \d+|lowest [^,;.()]*?(?:dropped|excluded)|drop(?:s|ped|ping)? [^,;.()]+|averag(?:e|ed) (?:of|over) [^,;.()]+))\s*\)?$/i;
+
 export function parseWeight(quote: string): ParsedWeight | null {
-  const q = quote.replace(/[\u2010-\u2015\u2212]/g, '-').trim();
-  const m = WEIGHT_SENTENCE.exec(q) ?? WEIGHT_TABLE.exec(q) ?? WEIGHT_PLAIN.exec(q);
+  let q = quote.replace(/[\u2010-\u2015\u2212]/g, '-').trim();
+  // A trailing basis phrase belongs to the weight: parse the part up to the percent, keep the basis.
+  let tailBasis: string | null = null;
+  const pm = PCT_AT.exec(q);
+  if (pm) {
+    const tb = TRAILING_BASIS.exec(q.slice(pm.index + pm[0].length).replace(/^\s*\)/, ''));
+    if (tb && !WEIGHT_LEADING.test(q)) {
+      tailBasis = tb[1];
+      q = q.slice(0, pm.index + pm[0].length) + (q[pm.index + pm[0].length] === ')' ? ')' : '');
+    }
+  }
+  const lead = WEIGHT_LEADING.exec(q);
+  const m = WEIGHT_SENTENCE.exec(q) ?? WEIGHT_TABLE.exec(q) ?? WEIGHT_PLAIN.exec(q) ?? (lead ? [q, lead[2], lead[1]] : null);
   if (!m) return null;
   // Grade-scale rows ("A 90%", "Total 100%", "90-100%") have no identity, whatever quote was verified.
   if (isGradeScaleLabel(m[1].replace(HEADING_PREFIX, '')) || isGradeScaleLabel(m[1]) || isScalePercentText(q)) return null;
-  const label = cleanLabel(m[1]);
-  const b = BASIS.exec(q);
+  // "best 4 of 5 quizzes 15%": the basis is not part of the label.
+  const label = cleanLabel(m[1].replace(LEADING_BASIS, ''));
+  const b = BASIS.exec(q) ?? (tailBasis ? BASIS.exec(tailBasis) : null);
   return { label, number: Number(m[2]), basis: b ? b[1].toLowerCase().replace(/\s+/g, ' ').trim() : null };
 }
 

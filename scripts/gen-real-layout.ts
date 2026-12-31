@@ -157,6 +157,25 @@ const gradeScaleLayout: Row[][] = [
   ],
 ];
 
+// Multi-percent sentences. Mimics a syllabus that lists every weight in one sentence, writes an exam label in capitals
+// with the weight spelled "30 percent" and no colon, states a basis inside a clause, and has a percent with no clear
+// label. A sentence of letter-grade cutoffs sits beside them and must produce no weights.
+const multiPercentLayout: Row[][] = [
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, several percents'),
+    plain('FINAL EXAM 30 percent'),
+    plain('The course mark is quizzes 10%, midterms 25%, labs 15% and homework 20%.'),
+  ],
+  [
+    plain('Best-of rules: best 4 of 5 quizzes 15%, project 20%, 10% for other work.'),
+    plain('The report is worth 5% and the presentation is worth 10%.'),
+    plain('Questions are answered during office hours.'),
+    plain('Office hours are held twice a week.'),
+    plain('Letter grades: A 90%, B 80%, C 70%.'),
+  ],
+];
+
 // Schedule forms. Mimics a schedule table whose date cell and topic cell sit at separate x positions on one line,
 // a numbered lecture list, unit and module headings with text, and exam, holiday and deadline rows that are not topics.
 const scheduleLayout: Row[][] = [
@@ -288,6 +307,7 @@ async function main() {
     ['REAL-LAYOUT-SYNTHETIC-formats', formatsLayout],
     ['REAL-LAYOUT-SYNTHETIC-columns', columnLayout],
     ['REAL-LAYOUT-SYNTHETIC-gradescale', gradeScaleLayout],
+    ['REAL-LAYOUT-SYNTHETIC-multipercent', multiPercentLayout],
     ['REAL-LAYOUT-SYNTHETIC-schedule', scheduleLayout],
     ['REAL-LAYOUT-SYNTHETIC-columns-assessment', columnsAssessmentLayout],
   ];
