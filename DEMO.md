@@ -1,10 +1,12 @@
 # Demo script (3 minutes)
 
-Setup: run the dev server (`npm run dev`) or open the Pages URL once it exists. Say up front that the sample documents are synthetic and labelled SEEDED.
+Setup: run the dev server (`npm run dev`) or open the live page at https://aoe-dav3.github.io/syllabus-receipt/. Say up front that the sample documents are synthetic and labelled SEEDED.
 
-## 0:00 to 0:30 The claim
+## 0:00 to 0:30 The claim and the numbers
 
-"Syllabus Receipt only shows a value if it can quote the PDF back, character for character, with page and line. Otherwise it refuses. If the PDF contradicts itself, it shows both and does not choose."
+Say this is for the College+ division. "Syllabus Receipt only shows a value if it can quote the PDF back, character for character, with page and line. Otherwise it refuses. If the PDF contradicts itself, it shows both and does not choose."
+
+Then give the real-20 numbers, including the misses (draft answer keys, human spot-check still needed): zero unquoted, 202 quotes, 0 failed. Overall 107 of 363 fields, up from 89. Topics only 40 of 255. Dates 13 of 30. Contradictions found 2 of 6 in scope. Correct refusals 19 of 48, and 0 by strict reason match. AMBIGUOUS refusals 16, some on real weights. This round's fixes are not yet measured on real-20.
 
 ## 0:30 to 1:15 Clean view
 
@@ -26,4 +28,4 @@ Setup: run the dev server (`npm run dev`) or open the Pages URL once it exists. 
 
 ## 2:45 to 3:00 Honest limits
 
-State plainly: synthetic data only, no real-syllabus numbers yet, no OCR for scanned PDFs, the extractor handles only weights, dates and topics, and 0 of 4 key-listed refusals were made. Optionally upload a non-PDF to show the rejection message.
+State plainly: the sample documents are synthetic, the real-20 numbers are on draft keys and predate this round's fixes, no OCR for scanned PDFs, the extractor handles only weights, dates and topics, and 0 of 4 key-listed refusals were made. Optionally upload a non-PDF to show the rejection message.

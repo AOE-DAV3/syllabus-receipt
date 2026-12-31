@@ -4,32 +4,50 @@ Upload a syllabus PDF and get back its assessment weights, due dates and weekly 
 
 ## Status
 
-Early prototype. A first real-20 run exists (see "Real-20 first numbers" below). Those numbers are **pre-tuning, on draft answer keys**. Six fixes followed that run. They are tested on synthetic real-layout fixtures only. The real-20 re-run after the fixes is a separate step that has **not** been done, so **no improved real-20 number is claimed anywhere in this README**. The real-20 PDFs are not in this repository. Live demo: [aoe-dav3.github.io/syllabus-receipt](https://aoe-dav3.github.io/syllabus-receipt/) (deployed via GitHub Pages from `main`).
+Early prototype. **Headline: zero unquoted: 202 quotes, 0 failed** (real-20 gate, v2 run). The real-20 numbers below are measured on **draft answer keys; human spot-check still needed**. This round's fixes (tasks 2 to 6) are **NOT measured**: a real-20 re-run is needed, and **no new real-20 numbers are claimed** anywhere in this README. The real-20 PDFs are not in this repository. Live demo: [aoe-dav3.github.io/syllabus-receipt](https://aoe-dav3.github.io/syllabus-receipt/) (deployed via GitHub Pages from `main`).
 
-## Real-20 first numbers
+## Real-20 results: v1 to v2
 
-**Label: pre-tuning, draft answer keys, at 68ea1dd.** This is the first run on the real-20 set (the PDFs are not in this repo), scored against draft answer keys, before the fixes listed in the next section. Nothing here describes the current code.
+**Label: draft answer keys; human spot-check still needed.** The PDFs are not in this repo. v1 is the first run (pre-tuning, at 68ea1dd). v2 is the re-run after fixes 1 to 6 below. Neither describes code changed after that.
 
-- Zero-unquoted gate PASS: 196 quotes checked, 0 failed.
-- Attempted 143 = verified 116 + contradicted 20 + refused 7.
-- Weights attributed 47 of 78.
-- Nigerian outlines 12 of 12.
-- Calendar dates attributed 13 of 30, value found anywhere 17 of 30 (attribution gap: the date was in the document but attached to the wrong label or to none).
-- Topics 29 of 255, the weakest field.
-- Correct refusals 0 of 48 known-absent entries. The system never attempted absent fields, so it never formally refused them, though it invented nothing for them.
-- Contradictions detected 2 of 16 key entries, 2 of 6 in-scope.
-- False contradictions 15 of 20 contradicted units, mainly grade-scale thresholds treated as assessment weights.
-- The naive baseline beat the pipeline on weights (69 of 78) and dates (15 of 30) because it attempts everything, including totals and grade scales. The pipeline won topics (29 vs 15). It is the only one that refuses, detects contradictions and proves quotes.
+| Measure | v1 (before) | v2 (after) |
+| --- | --- | --- |
+| Zero-unquoted gate | PASS, 196 quotes, 0 failed | PASS, 202 quotes, 0 failed |
+| Attempted = verified + contradicted + refused | 143 = 116 + 20 + 7 | 246 = 173 + 9 + 64 |
+| Weights attributed | 47 of 78 | 54 of 78 |
+| Nigerian outlines (weights) | 12 of 12 | 12 of 12 |
+| Dates attributed | 13 of 30 | 13 of 30 (unchanged) |
+| Dates, value found anywhere | 17 of 30 | 17 of 30 |
+| Topics | 29 of 255 | 40 of 255 |
+| Nigerian topics | 1 of 51 | 5 of 51 |
+| Overall | 89 of 363 | 107 of 363 |
+| Correct refusals (known-absent entries) | 0 of 48 | 19 of 48, all via FIELD_ABSENT |
+| Strict reason-matched correct refusals | 0 | 0 of 48, reported separately |
+| Contradictions detected (in scope) | 2 of 6 | 2 of 6 (unchanged, both Virginia Tech) |
+| False contradictions | 15 of 20 | 4 of 9 |
+| Purdue false contradictions | 11 | 0 |
+| AMBIGUOUS refusals | 4 | 16 |
 
-Observed failure cases in that run:
+Reading the table:
+
+- Attempted grew from 143 to 246, mostly from 47 `FIELD_ABSENT` refusals. Of those 47, 28 are false-absent or unlisted (the field is stated in the document, or not in the key).
+- The naive baseline scores 99 of 363 overall: weights 69, dates 15, topics 15. The pipeline now leads overall (107) and on topics (40 vs 15). The baseline still leads on weights (69 vs 54) and dates (15 vs 13). It attempts everything, including totals and grade scales, and it never refuses, detects contradictions or proves quotes.
+- Topics are still the weakest field, 40 of 255.
+- HKUST DSAA2012: attempted 5, verified 0, refused 5, all `FIELD_ABSENT` (before: attempted 0).
+- Georgia Tech multi-percent weights went from 1 of 6 to 4 of 6, but a false contradiction of 17 vs 37 remains.
+- Carleton: the final worth 30 percent is still refused `UNLABELLED_VALUE` despite a FINAL EXAM line.
+- TAMUSA weights regressed from 5 of 5 to 4 of 5.
+- AMBIGUOUS refusals rose from 4 to 16, several of them on real quotable weights.
+
+Observed failure cases in the v1 run (some persist in v2, see above):
 
 - Attempted 0 on one column-layout document that has a clear assessment table and a weekly schedule.
 - A final exam worth 30 percent was refused as unlabelled.
 - Several sentences with more than one percent were refused.
 
-### Improvement work since that run (in progress)
+### Improvement work behind the v2 run
 
-Fixes 1 to 6 are committed locally and tested on synthetic fixtures only. The real-20 re-run is a separate step and **has not been done**. No improved real-20 number is claimed.
+Fixes 1 to 6 produced the v2 numbers above. Each was also tested on synthetic fixtures. **This round's fixes (tasks 2 to 6) are not part of v2. They are NOT measured. A real-20 re-run is needed, and no new real-20 numbers are claimed.**
 
 1. **Grade scales are not weights.** Root cause: any short label followed by a percent was read as an assessment weight, so "A 90%" or "Total 100%" became weights and then contradicted each other. Letter grades, totals, cumulative rows, ranges ("90-100%") and thresholds ("90% and above") are now not attempted at all.
 2. **More topics.** Root cause: only "Week N:" sentences and a few numbered rows were attempted. Schedule rows under a schedule heading (numbered, or starting with a date) and "Lecture/Class/Session/Unit/Module/Part/Chapter N: text" lines are now proposed, each with its exact row as the quote.
@@ -68,7 +86,7 @@ Fixes 1 to 6 are committed locally and tested on synthetic fixtures only. The re
 
 - The actual PDF that failed is not in the repo. It has not been run through this code.
 - A live check on GitHub Pages is pending the user.
-- The real-20 re-run after fixes 1 to 6 has not been done. The only real-20 numbers here are the pre-tuning ones above.
+- No real-20 re-run has been done after this round's fixes (tasks 2 to 6). The only real-20 numbers here are the v1 and v2 ones above.
 
 ## Run it
 
@@ -117,7 +135,7 @@ Modules live in `src/<module>/`. Data flows `ingest -> extract -> verify -> cont
 
 ## Metrics
 
-All figures in this section come from commands run in this repository at the current commit. The dataset is two **synthetic** PDFs generated by `scripts/gen-samples.ts` (one with planted contradictions, one clean). The score run date is 2026-12-31 (system clock). These are not real-20 numbers; the real-20 numbers are the pre-tuning ones above.
+All figures in this section come from commands run in this repository at the current commit. The dataset is two **synthetic** PDFs generated by `scripts/gen-samples.ts` (one with planted contradictions, one clean). The score run date is 2026-12-31 (system clock). These are not real-20 numbers; the real-20 numbers are the v1 and v2 ones above.
 
 `npx vitest run`:
 
@@ -149,7 +167,7 @@ Per document: the contradictions PDF gives 41 attempted = 16 verified + 24 contr
 ## Limits
 
 - **Scanned PDFs are not read.** There is no OCR. A page with no text layer yields nothing.
-- **No post-fix real-20 numbers.** The only real-20 numbers are the pre-tuning ones above, on draft answer keys. Everything under Metrics is on synthetic documents.
+- **No post-round real-20 numbers.** The only real-20 numbers are v1 and v2 above, on draft answer keys that still need a human spot-check. This round's fixes are unmeasured. Everything under Metrics is on synthetic documents.
 - **The seeded set is synthetic and tuned by construction.** The extractor and detector were built while looking at these documents, so 12 of 12 recall shows the pipeline works on its own test data, not that it generalises. `public/samples` holds copies of `benchmark/seeded`, so the two scored sets are not independent.
 - **Baseline gate caveat.** The naive baseline copies whole lines, so it also passes the zero-unquoted gate. The gate only separates systems that paraphrase. The contradiction recall (12 of 12 against 0 of 12) is the real difference here.
 - **Extractor limits.** It is rule-based and handles only weights, dates (due and exam) and topics ("Week N", lecture, class, session, unit, module, part and chapter lines (only Week, Lecture, Class and Session lines have a contradiction identity; unit, module, part and chapter lines are proposed and quoted but never contradict, because an outline and a schedule number them separately and may word them differently), and numbered or date-led rows under a schedule heading). It missed 3 of 31 quotable key fields (course title, instructor, late policy), which are outside its scope. **Correct refusals are 0 of 4** on the seeded set: the late, attendance and office-hours items in the key are outside the three extracted types, so they are never attempted and never refused. `FIELD_ABSENT` refusals only cover a weight or date for an exam-type label the document names, or a topic list under a schedule heading, so they do not match those key entries. The only refusal on the samples is `UNLABELLED_VALUE`, on a decoy sentence that is not in the key. `FIELD_ABSENT` means "not quotable by this tool", not "not in the document".
