@@ -1,0 +1,55 @@
+export type Status = 'VERIFIED' | 'REFUSED' | 'CONTRADICTED';
+
+export const REASON_CODES = [
+  'NOT_FOUND',
+  'AMBIGUOUS',
+  'AMBIGUOUS_MATCH',
+  'QUOTE_NOT_IN_SOURCE',
+  'VALUE_NOT_IN_QUOTE',
+  'UNSTATED_BASIS',
+  'MISSING_YEAR',
+  'UNLABELLED_VALUE',
+] as const;
+export type ReasonCode = (typeof REASON_CODES)[number];
+
+export type LineRange = [number, number];
+
+export interface Evidence {
+  value: string;
+  quote_text: string;
+  page: number;
+  line_range: LineRange;
+}
+
+export interface VerifiedReceipt extends Evidence {
+  field_type: string;
+  status: 'VERIFIED';
+  /** Set when the proposed page was wrong and the verifier moved it to the true page. */
+  reanchored_from?: number;
+}
+
+export interface RefusedReceipt {
+  field_type: string;
+  value: string | null;
+  quote_text: null;
+  page: null;
+  line_range: null;
+  status: 'REFUSED';
+  reason: ReasonCode;
+  search_scope: string;
+}
+
+export interface ContradictedReceipt extends Evidence {
+  field_type: string;
+  status: 'CONTRADICTED';
+  /** The other side of the contradiction. Both sides are kept, neither is ranked. */
+  counterpart: Evidence;
+}
+
+export type Receipt = VerifiedReceipt | RefusedReceipt | ContradictedReceipt;
+
+export interface LogEntry {
+  seq: number;
+  doc_sha256: string;
+  receipt: Receipt;
+}
