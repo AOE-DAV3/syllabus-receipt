@@ -368,8 +368,18 @@ function headerLines(lines: { n: number; text: string }[]): Set<number> {
   return out;
 }
 
+/**
+ * A short line that names an assessment and only adds a weight word ("FINAL EXAM GRADE", "Final Exam Weight:") is a
+ * label, not a section heading: once "grade", "grading" and "weight" are removed no heading word is left and an
+ * assessment name remains. "Grading and Assessment of Exams" keeps a heading word and stays a heading.
+ */
+const WEIGHT_WORD_G = /\b(?:grade|grades|weights?|weighting)\b/gi;
+const isWeightedLabel = (t: string): boolean => {
+  const rest = t.replace(WEIGHT_WORD_G, ' ');
+  return ASSESSMENT_NAME.test(rest) && !GRADING_HEADING.test(rest);
+};
 const labelLike = (t: string): boolean =>
-  /\p{L}/u.test(t) && !/%/.test(t) && words(t) <= MAX_LABEL_WORDS && !/[.;!?]$/.test(t.trim()) && !(GRADING_HEADING.test(t) && !/\d/.test(t)) && !isHeaderCell(t);
+  /\p{L}/u.test(t) && !/%/.test(t) && words(t) <= MAX_LABEL_WORDS && !/[.;!?]$/.test(t.trim()) && !(GRADING_HEADING.test(t) && !/\d/.test(t) && !isWeightedLabel(t)) && !isHeaderCell(t);
 
 /** True when a line is a label that names an assessment: an exam-type word or an assessment name. */
 const isAssessLabel = (t: string): boolean => ASSESSMENT_NAME.test(t) || assessmentMentions(t).length > 0;
@@ -477,6 +487,12 @@ function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, he
             out.push({ id: `${page.page}:${lines[j].n}:wl`, page: page.page, line: lines[j].n, field_type: 'assessment_weight', abstain: { value: lines[j].text.trim(), reason: 'AMBIGUOUS', scope: `label in a block of ${labels.length} labels beside ${run} percentages; the weight cannot be paired by position, the span from this label to its percent would carry other labels; column pairing was not contiguous` } });
           }
         }
+      } else if (prev && lines[i - 2] && /^[:\-\u2013]$/.test(prev.text.trim()) && !covered.has(prev.n) && !covered.has(lines[i - 2].n) && labelLike(lines[i - 2].text) && !NOT_AN_ASSESSMENT.test(lines[i - 2].text) && findDates(lines[i - 2].text).length === 0) {
+        // Label line, a lone colon line, then the percent line: one contiguous quote from the label through the percent.
+        const lab = lines[i - 2];
+        const quote = `${lab.text.trim()} ${prev.text.trim()} ${text}`;
+        if (isNotWeight(lab.text, quote, nearText(lines, i))) continue;
+        out.push(weight(only[1], quote, lab.n, `${page.page}:${lab.n}:w`, lab.text));
       } else if (prev && !covered.has(prev.n) && labelLike(prev.text) && !NOT_AN_ASSESSMENT.test(prev.text) && findDates(prev.text).length === 0) {
         if (isNotWeight(prev.text, `${prev.text} ${text}`, nearText(lines, i))) continue;
         out.push(weight(only[1], `${prev.text.trim()} ${text}`, prev.n, `${page.page}:${prev.n}:w`, prev.text));

@@ -321,6 +321,40 @@ const datesLayout: Row[][] = [
   ],
 ];
 
+// Label and percent on separate lines (mimics a heading-style grading list): a label line then a percent line,
+// "LABEL:" then the percent, "Label: 30 percent" on one line, and an all-caps heading section.
+const labelWindowLayout: Row[][] = [
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course'),
+    plain('GRADING'),
+    plain('FINAL EXAM'),
+    plain('30 percent'),
+    plain('LABORATORY REPORTS:'),
+    plain('20 percent'),
+    plain('Project Demo: 15 percent'),
+    plain('Participation'),
+    plain('10%'),
+    plain('QUIZ GRADE'),
+    plain('5 percent'),
+    plain('Homework'),
+    plain(':'),
+    plain('20 percent'),
+  ],
+];
+
+// A label line, another label line, then a percent: the percent belongs to the line directly above it, so the first label gets no weight.
+const labelWindowGapLayout: Row[][] = [
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course'),
+    plain('GRADING'),
+    plain('FINAL EXAM'),
+    plain('MIDTERM EXAM'),
+    plain('30 percent'),
+  ],
+];
+
 async function main() {
   mkdirSync('tests/fixtures', { recursive: true });
   const files: [string, Row[][]][] = [
@@ -332,6 +366,8 @@ async function main() {
     ['REAL-LAYOUT-SYNTHETIC-schedule', scheduleLayout],
     ['REAL-LAYOUT-SYNTHETIC-columns-assessment', columnsAssessmentLayout],
     ['REAL-LAYOUT-SYNTHETIC-dates', datesLayout],
+    ['REAL-LAYOUT-SYNTHETIC-label-window', labelWindowLayout],
+    ['REAL-LAYOUT-SYNTHETIC-label-window-gap', labelWindowGapLayout],
   ];
   for (const [name, pages] of files) writeFileSync(`tests/fixtures/${name}.pdf`, await render(pages));
   console.log(`wrote ${files.length} fixtures`);
