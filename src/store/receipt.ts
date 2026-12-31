@@ -9,6 +9,7 @@ export const REASON_CODES = [
   'UNSTATED_BASIS',
   'MISSING_YEAR',
   'UNLABELLED_VALUE',
+  'FIELD_ABSENT',
 ] as const;
 export type ReasonCode = (typeof REASON_CODES)[number];
 

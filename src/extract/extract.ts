@@ -3,6 +3,7 @@ import type { ReasonCode } from '../store/receipt';
 import type { Proposal } from '../verify/verify';
 import { ASSESSMENT_NAME, assessmentMentions, isGradeScaleLabel, isScalePercentText } from '../contradiction/aliases';
 import { findDates } from './dates';
+import { absentCandidates } from './attempted';
 
 /**
  * Rule-based candidate generator for three field types only: assessment_weight, due_date, topic.
@@ -49,8 +50,10 @@ import { findDates } from './dates';
  *
  * Abstentions: AMBIGUOUS (two or more percentages or dates in one sentence) and
  * UNLABELLED_VALUE (a percentage with no grade context).
+ *
+ * Fields the document names but never states are added last as FIELD_ABSENT refusals (see attempted.ts).
  */
-export interface Abstention { value: string; reason: ReasonCode; scope: string }
+export interface Abstention { value: string | null; reason: ReasonCode; scope: string }
 export interface Candidate {
   id: string;
   field_type: 'assessment_weight' | 'due_date' | 'topic';
@@ -592,5 +595,6 @@ export function extractCandidates(doc: IngestedDoc): Candidate[] {
     // Stable merge by starting line: sentence candidates first, widened ones after them on the same line.
     out.push(...[...pageOut, ...wide].map((c, k) => ({ c, k })).sort((x, y) => x.c.line - y.c.line || x.k - y.k).map((x) => x.c));
   }
+  out.push(...absentCandidates(doc, out, (t) => isShortHeading(t.trim()) && SCHEDULE_HEADING.test(t)));
   return out;
 }

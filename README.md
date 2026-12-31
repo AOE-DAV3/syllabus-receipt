@@ -50,6 +50,15 @@ One screen, four sections, under a header that reads `Attempted N = verified V +
 
 There are no reminders, calendar export, study-time suggestions or edit controls. A test scans the UI source for them.
 
+## Attempted-set rule
+
+Normal extraction only attempts fields that match a pattern, so a field the document names but never states would vanish from the counts. Two rules add it back as a refusal (code in `src/extract/attempted.ts`, run after extraction):
+
+1. **Labels.** Every exam-type label the document mentions (midterm, final, quiz, the vocabulary the date extractor reads) is checked for a weight and for a due or exam date. If no candidate of that field type is about that label, one `FIELD_ABSENT` refusal is recorded, with a search scope such as `all 4 pages searched for a due or exam date near label midterm exam; none stated`. Labels compare by family ("Midterm 1" and "Midterm 2" are one family), and a bare "exam" or "test" names no item and gets no refusal.
+2. **Topics.** If a schedule, calendar, outline or course content heading exists and no topic candidate was produced, one `FIELD_ABSENT` topic refusal is recorded.
+
+A document that never mentions a midterm gets no midterm refusal, and fields with no basis in the document (late policy, office hours) are not attempted. `FIELD_ABSENT` receipts have a null value, quote, page and line range; the first line that mentioned the label is shown only as a diagnostic, not a source. Because they are ordinary refused units, attempted = verified + contradicted + refused still holds. Risk: a field stated in a form the extractor cannot read is reported as absent, which means "not quotable by this tool", not "not in the document".
+
 ## Architecture
 
 Modules live in `src/<module>/`. Data flows `ingest -> extract -> verify -> contradiction -> store -> view`, wired together in `src/pipeline.ts`.

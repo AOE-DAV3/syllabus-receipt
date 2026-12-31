@@ -97,7 +97,7 @@ export function scoreDoc(doc: IngestedDoc, key: AnswerKey, receipts: Receipt[]):
   const refused = receipts.filter((r) => r.status === 'REFUSED');
   let correctRefusals = 0, attempted = 0;
   for (const kr of key.refused) {
-    if (refused.some((r) => r.field_type === kr.field_type && r.status === 'REFUSED' && r.reason === kr.reason)) correctRefusals++;
+    if (refused.some((r) => r.field_type === kr.field_type && r.status === 'REFUSED' && (r.reason === kr.reason || (kr.reason === 'NOT_FOUND' && r.reason === 'FIELD_ABSENT')))) correctRefusals++;
     if (receipts.some((r) => r.field_type === kr.field_type)) attempted++;
   }
   const keyed = new Set(key.refused.map((k) => k.field_type));

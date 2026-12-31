@@ -67,7 +67,7 @@ describe('real-layout multi-page fixture', () => {
     expect(res.units.filter((u) => /Total/.test(JSON.stringify(u.candidate)))).toEqual([]);
     expect(w(/^Home Work \(Please Read\): \(10%\)$/)).toHaveLength(1);
     expect(w(/^Attendance: \(0%\)$/)).toHaveLength(1);
-    const exams = res.units.find((u) => u.candidate.abstain && /90%/.test(u.candidate.abstain.value));
+    const exams = res.units.find((u) => u.candidate.abstain && /90%/.test(u.candidate.abstain.value ?? ''));
     expect(exams?.first).toMatchObject({ status: 'REFUSED', reason: 'AMBIGUOUS', quote_text: null, page: null, line_range: null });
   });
 
@@ -117,7 +117,8 @@ describe('real-layout multi-page fixture', () => {
 describe('real-layout formats fixture', () => {
   it('reads label and percent from separate lines', async () => {
     const { res } = await run('formats');
-    const w = res.units.filter((u) => u.candidate.field_type === 'assessment_weight');
+    // Fix 4: FIELD_ABSENT refusals (midterm and final have dates but no weight of their own) are not quoted, so quoted() drops them here.
+    const w = res.units.filter((u) => u.candidate.field_type === 'assessment_weight' && quoted(u));
     expect(w.map((u) => quoted(u)?.quote_text)).toEqual(['Homework 10%', 'Quizzes 20%', 'Project 30%', 'Exams 40%']);
     expect(res.reconciliation.ok).toBe(true);
   });
@@ -148,7 +149,8 @@ describe('real-layout column fixture', () => {
   it('refuses to pair labels with percents by position when columns are listed separately', async () => {
     const { res } = await run('columns');
     expect(res.units.length).toBeGreaterThan(0);
-    for (const u of res.units) {
+    // Fix 4: the fixture also names labels with no date, so it carries FIELD_ABSENT refusals next to the AMBIGUOUS ones.
+    for (const u of res.units.filter((x) => x.candidate.abstain?.reason !== 'FIELD_ABSENT')) {
       expect(u.first).toMatchObject({ status: 'REFUSED', reason: 'AMBIGUOUS', quote_text: null, page: null, line_range: null });
     }
     expect(res.reconciliation.ok).toBe(true);

@@ -115,6 +115,7 @@ export function RefusalLedger({ rows }: { rows: RefusalRow[] }) {
           <li key={r.entry.seq}>
             <span className="kind">{label(r.receipt.field_type)}</span> <span className="badge refused">REFUSED</span>{' '}
             <code>{r.receipt.reason}</code>
+            {r.receipt.reason === 'FIELD_ABSENT' && <> not stated in the document</>}
             {r.receipt.value !== null && <> claimed value (unverified) <strong>{r.receipt.value}</strong></>}
             <p className="where">Search scope: {r.receipt.search_scope}</p>
             {r.receipt.nearest_line_diagnostic && (

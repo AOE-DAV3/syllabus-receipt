@@ -100,7 +100,9 @@ describe('column-layout assessment fixture', () => {
 function docOf(lines: string[]): IngestedDoc {
   return { pages: [{ page: 1, text_empty: false, lines: lines.map((text, i) => ({ n: i + 1, text })) }] } as unknown as IngestedDoc;
 }
-const cands = (lines: string[]): Candidate[] => extractCandidates(docOf(lines));
+// Fix 4: extractCandidates also appends FIELD_ABSENT refusals (a quiz label with no date, for instance). These tests
+// pin the column pairing rules, so they look at the pattern-matched candidates only; see tests/field-absent.test.ts.
+const cands = (lines: string[]): Candidate[] => extractCandidates(docOf(lines)).filter((c) => c.abstain?.reason !== 'FIELD_ABSENT');
 const describeC = (c: Candidate): string => (c.proposal ? `P:${c.proposal.quote_text}` : `A:${c.abstain!.reason}:${c.abstain!.value}`);
 
 describe('column pairing rules', () => {
@@ -150,6 +152,6 @@ describe('column pairing rules', () => {
 
   it('letter grades are not read as labels of a block', () => {
     const c = cands(['Grading scale', 'A', 'B', '90%', '80%']);
-    expect(c.every((x) => x.abstain === undefined || !/^[AB]$/.test(x.abstain.value))).toBe(true);
+    expect(c.every((x) => x.abstain === undefined || !/^[AB]$/.test(x.abstain.value ?? ''))).toBe(true);
   });
 });

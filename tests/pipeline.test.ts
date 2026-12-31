@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { IngestedDoc } from '../src/ingest/ingest';
-import { extractCandidates } from '../src/extract/extract';
+import { extractCandidates, type Candidate } from '../src/extract/extract';
 import { runPipeline } from '../src/pipeline';
 import { ReceiptStore } from '../src/store/store';
 
@@ -10,11 +10,15 @@ const mk = (...pages: string[][]): IngestedDoc => ({
   sha256: 'c'.repeat(64),
   pages: pages.map((lines, p) => ({ page: p + 1, text_empty: lines.length === 0, lines: lines.map((t, i) => ({ n: i + 1, text: t })) })),
 });
+// Fix 4: extractCandidates now also appends FIELD_ABSENT refusals for labelled fields the text never states
+// (see src/extract/attempted.ts). The tests below check pattern-matched candidates only, so they drop those
+// records; the FIELD_ABSENT behaviour itself is covered in tests/field-absent.test.ts.
+const stated = (c: Candidate[]): Candidate[] => c.filter((x) => x.abstain?.reason !== 'FIELD_ABSENT');
 const pdf = (n: string) => new Uint8Array(readFileSync(`benchmark/seeded/SEEDED-SYNTHETIC-${n}.pdf`));
 
 describe('extractor', () => {
   it('proposes weights, dates and topics with the exact sentence as quote, and never a status', () => {
-    const c = extractCandidates(mk(['Grading', 'Midterm exam is worth 30% of the final grade.', 'Report is due on March 3, 2027.', 'Week 2 topic: Loops.']));
+    const c = stated(extractCandidates(mk(['Grading', 'Midterm exam is worth 30% of the final grade.', 'Report is due on March 3, 2027.', 'Week 2 topic: Loops.'])));
     expect(c.map((x) => x.field_type)).toEqual(['assessment_weight', 'due_date', 'topic']);
     expect(c.map((x) => x.proposal?.value)).toEqual(['30%', 'March 3, 2027', 'Loops']);
     expect(c[0].proposal?.quote_text).toBe('Midterm exam is worth 30% of the final grade.');
@@ -34,7 +38,7 @@ describe('extractor', () => {
     expect(extractCandidates(mk(['Grading breakdown', 'Midterm: 30%']))[0].proposal?.value).toBe('30%');
   });
   it('joins a sentence wrapped over two lines', () => {
-    const c = extractCandidates(mk(['Final exam is worth 40% of', 'the final grade.']));
+    const c = stated(extractCandidates(mk(['Final exam is worth 40% of', 'the final grade.'])));
     expect(c).toHaveLength(1);
     expect(c[0].proposal?.quote_text).toBe('Final exam is worth 40% of the final grade.');
   });
@@ -44,7 +48,7 @@ describe('extractor', () => {
   it('skips text-empty pages and is deterministic', () => {
     const d = mk([], ['Midterm is worth 30% of the grade.']);
     expect(extractCandidates(d)).toEqual(extractCandidates(d));
-    expect(extractCandidates(d)).toHaveLength(1);
+    expect(stated(extractCandidates(d))).toHaveLength(1);
   });
 });
 
