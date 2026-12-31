@@ -88,6 +88,11 @@ export function verifyProposal(doc: IngestedDoc, p: Proposal): Receipt {
   return receipt;
 }
 
+/** Type guard so other modules can test for the verified state without constructing it. */
+export function isVerified(r: Receipt): r is Extract<Receipt, { status: 'VERIFIED' }> {
+  return r.status === 'VERIFIED';
+}
+
 /** Verify every proposal and append the results. A rejected document yields zero receipts. */
 export function verifyAll(
   ingest: { ok: true; doc: IngestedDoc } | { ok: false },
