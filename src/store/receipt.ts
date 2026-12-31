@@ -37,7 +37,14 @@ export interface RefusedReceipt {
   status: 'REFUSED';
   reason: ReasonCode;
   search_scope: string;
+  /**
+   * Where the extractor was looking. A hint for a human, never a source: the verifier did not
+   * accept it, so quote_text, page and line_range stay null.
+   */
+  nearest_line_diagnostic?: NearestLine | null;
 }
+
+export interface NearestLine { page: number; line: number; text: string }
 
 export interface ContradictedReceipt extends Evidence {
   field_type: string;

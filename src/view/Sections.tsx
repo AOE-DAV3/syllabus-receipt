@@ -1,3 +1,4 @@
+import type { Diagnostics } from '../pipeline';
 import type { Evidence } from '../store/receipt';
 import type { ContradictionRow, ReceiptRow, RefusalRow, ViewCounts, ViewModel } from './model';
 
@@ -11,6 +12,22 @@ export function CountsHeader({ counts }: { counts: ViewCounts }) {
       Attempted {counts.attempted} = verified {counts.verified} + contradicted {counts.contradicted} + refused {counts.refused}
     </p>
   );
+}
+
+/** One small line on every run. When nothing was attempted it also states the reason, and it cannot render without one. */
+export function DiagnosticsLine({ d }: { d: Diagnostics }) {
+  const base = `Pages read ${d.pages}, lines extracted ${d.lines}, candidates attempted ${d.attempted}.`;
+  if (d.attempted === 0) {
+    const reason = d.reason && d.reason.trim() !== '' ? d.reason : 'unknown, the pipeline gave no reason (this is a bug)';
+    return (
+      <div role="alert" className="diagnostic zero" data-testid="diagnostic-zero">
+        <p>{base} Reason: {reason}.</p>
+        {d.empty_pages.length > 0 && <p>Pages with no text: {d.empty_pages.join(', ')}.</p>}
+        <p>Lines per page: {d.lines_per_page.join(', ') || 'none'}.</p>
+      </div>
+    );
+  }
+  return <p className="diagnostic" data-testid="diagnostic">{base}</p>;
 }
 
 export function LimitHeader() {
@@ -98,8 +115,13 @@ export function RefusalLedger({ rows }: { rows: RefusalRow[] }) {
           <li key={r.entry.seq}>
             <span className="kind">{label(r.receipt.field_type)}</span> <span className="badge refused">REFUSED</span>{' '}
             <code>{r.receipt.reason}</code>
-            {r.receipt.value !== null && <> value <strong>{r.receipt.value}</strong></>}
-            <p className="where">{r.receipt.search_scope}</p>
+            {r.receipt.value !== null && <> claimed value (unverified) <strong>{r.receipt.value}</strong></>}
+            <p className="where">Search scope: {r.receipt.search_scope}</p>
+            {r.receipt.nearest_line_diagnostic && (
+              <p className="nearest" data-testid="nearest-line">
+                Nearest line (diagnostic, not a source): page {r.receipt.nearest_line_diagnostic.page}, line {r.receipt.nearest_line_diagnostic.line}, {JSON.stringify(r.receipt.nearest_line_diagnostic.text)}
+              </p>
+            )}
           </li>
         ))}
       </ul>
@@ -107,15 +129,19 @@ export function RefusalLedger({ rows }: { rows: RefusalRow[] }) {
   );
 }
 
-export function ReceiptView({ model }: { model: ViewModel }) {
+export function ReceiptView({ model, diagnostics }: { model: ViewModel; diagnostics: Diagnostics }) {
   if (!model.ok)
     return (
-      <p role="alert" className="refuse-render" data-testid="refuse-render">
-        The counts do not reconcile, so nothing is shown. {model.reason}
-      </p>
+      <>
+        <DiagnosticsLine d={diagnostics} />
+        <p role="alert" className="refuse-render" data-testid="refuse-render">
+          The counts do not reconcile, so nothing is shown. {model.reason}
+        </p>
+      </>
     );
   return (
     <>
+      <DiagnosticsLine d={diagnostics} />
       <CountsHeader counts={model.counts} />
       <CleanView rows={model.clean} />
       <TopicsView rows={model.topics} />

@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { runPipeline } from '../pipeline';
+import { runPipeline, type Diagnostics } from '../pipeline';
 import { ReceiptStore } from '../store/store';
 import { buildView, type ViewModel } from '../view/model';
 import { ReceiptView } from '../view/Sections';
 
-type State =
+export type State =
   | { kind: 'idle' }
   | { kind: 'busy' }
   | { kind: 'rejected'; message: string }
-  | { kind: 'done'; name: string; model: ViewModel };
+  | { kind: 'done'; name: string; model: ViewModel; diagnostics: Diagnostics };
 
 const REJECT_TEXT = {
   NOT_PDF: 'This file is not a PDF.',
@@ -24,13 +24,27 @@ export async function analyse(bytes: Uint8Array, name: string): Promise<State> {
   const model = res.reconciliation.ok
     ? buildView(entries, res.counts)
     : ({ ok: false, reason: res.reconciliation.detail } as ViewModel);
-  return { kind: 'done', name, model };
+  return { kind: 'done', name, model, diagnostics: res.diagnostics };
 }
 
 const SAMPLES = [
   { label: 'Load sample SEEDED document', file: 'SEEDED-SYNTHETIC-contradictions.pdf' },
   { label: 'Load sample clean syllabus', file: 'SEEDED-SYNTHETIC-clean-syllabus.pdf' },
 ];
+
+/** Every state renders something: a failure is shown as an error, a finished run always carries its diagnostics. */
+export function Outcome({ state }: { state: State }) {
+  if (state.kind === 'busy') return <p>Reading...</p>;
+  if (state.kind === 'rejected') return <p role="alert" data-testid="rejected">{state.message}</p>;
+  if (state.kind === 'done')
+    return (
+      <>
+        <p className="docname">Document: {state.name}</p>
+        <ReceiptView model={state.model} diagnostics={state.diagnostics} />
+      </>
+    );
+  return null;
+}
 
 export function App() {
   const [state, setState] = useState<State>({ kind: 'idle' });
@@ -76,14 +90,7 @@ export function App() {
           </button>
         ))}
       </div>
-      {state.kind === 'busy' && <p>Reading...</p>}
-      {state.kind === 'rejected' && <p role="alert" data-testid="rejected">{state.message}</p>}
-      {state.kind === 'done' && (
-        <>
-          <p className="docname">Document: {state.name}</p>
-          <ReceiptView model={state.model} />
-        </>
-      )}
+      <Outcome state={state} />
     </main>
   );
 }

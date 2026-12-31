@@ -78,7 +78,7 @@ function fromSentence(sent: string, ctx: Ctx): Candidate | null {
     const m = DUE.exec(body);
     if (m && words(m[1]) <= MAX_LABEL_WORDS) {
       if (dates.length > 1) {
-        return { ...base, field_type: 'due_date', abstain: { value: dates.join(' | '), reason: 'AMBIGUOUS', scope: `page ${ctx.page} line ${ctx.line}: ${dates.length} dates in one sentence` } };
+        return { ...base, field_type: 'due_date', abstain: { value: dates.join(' | '), reason: 'AMBIGUOUS', scope: `${dates.length} dates in one sentence` } };
       }
       return { ...base, field_type: 'due_date', proposal: { field_type: 'due_date', value: dates[0] as string, quote_text: body, page: ctx.page } };
     }
@@ -93,11 +93,11 @@ function fromSentence(sent: string, ctx: Ctx): Candidate | null {
     const quote = sm ? body : sent;
     if (m && words(m[1]) <= MAX_LABEL_WORDS && !NOT_AN_ASSESSMENT.test(m[1])) {
       if (pcts.length > 1) {
-        return { ...base, field_type: 'assessment_weight', abstain: { value: pcts.join(' | '), reason: 'AMBIGUOUS', scope: `page ${ctx.page} line ${ctx.line}: ${pcts.length} percentages in one sentence` } };
+        return { ...base, field_type: 'assessment_weight', abstain: { value: pcts.join(' | '), reason: 'AMBIGUOUS', scope: `${pcts.length} percentages in one sentence` } };
       }
       const hasContext = tableForm ? ctx.gradingHeadingSeen : GRADE_CONTEXT.test(body);
       if (!hasContext) {
-        return { ...base, field_type: 'assessment_weight', abstain: { value: m[2], reason: 'UNLABELLED_VALUE', scope: `page ${ctx.page} line ${ctx.line}: no grade context for the value` } };
+        return { ...base, field_type: 'assessment_weight', abstain: { value: m[2], reason: 'UNLABELLED_VALUE', scope: `no grade context for the value` } };
       }
       return { ...base, field_type: 'assessment_weight', proposal: { field_type: 'assessment_weight', value: m[2], quote_text: quote, page: ctx.page } };
     }
@@ -162,7 +162,7 @@ function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, he
     const weight = (value: string, quote: string, first: number, id: string): Candidate =>
       headingAt[i]
         ? { id, ...base, line: first, field_type: 'assessment_weight', proposal: { field_type: 'assessment_weight', value, quote_text: quote, page: page.page } }
-        : { id, ...base, line: first, field_type: 'assessment_weight', abstain: { value, reason: 'UNLABELLED_VALUE', scope: `page ${page.page} line ${first}: no grade context for the value` } };
+        : { id, ...base, line: first, field_type: 'assessment_weight', abstain: { value, reason: 'UNLABELLED_VALUE', scope: `no grade context for the value` } };
 
     const only = PCT_ONLY.exec(text);
     if (only) {
@@ -171,11 +171,11 @@ function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, he
       for (let j = i + 1; j < lines.length && PCT_ONLY.test(lines[j].text.trim()); j++) run++;
       const prev = lines[i - 1];
       if (run > 1) {
-        out.push({ id: `${page.page}:${l.n}:w`, ...base, field_type: 'assessment_weight', abstain: { value: only[1], reason: 'AMBIGUOUS', scope: `page ${page.page} line ${l.n}: ${run} percentages listed in a row, labels cannot be paired by position` } });
+        out.push({ id: `${page.page}:${l.n}:w`, ...base, field_type: 'assessment_weight', abstain: { value: only[1], reason: 'AMBIGUOUS', scope: `${run} percentages listed in a row, labels cannot be paired by position` } });
       } else if (prev && !covered.has(prev.n) && labelLike(prev.text) && !NOT_AN_ASSESSMENT.test(prev.text) && findDates(prev.text).length === 0) {
         out.push(weight(only[1], `${prev.text.trim()} ${text}`, prev.n, `${page.page}:${prev.n}:w`));
       } else {
-        out.push({ id: `${page.page}:${l.n}:w`, ...base, field_type: 'assessment_weight', abstain: { value: only[1], reason: 'UNLABELLED_VALUE', scope: `page ${page.page} line ${l.n}: no label line directly before the value` } });
+        out.push({ id: `${page.page}:${l.n}:w`, ...base, field_type: 'assessment_weight', abstain: { value: only[1], reason: 'UNLABELLED_VALUE', scope: `no label line directly before the value` } });
       }
       continue;
     }
@@ -240,7 +240,7 @@ function widenDates(page: IngestedDoc['pages'][number], covered: Set<number>, fu
     const distinct = (ms: { label: string }[]): number => new Set(ms.map((m) => m.label)).size;
     const ambiguous = (ms: { label: string }[]): Candidate => ({
       id: `${page.page}:${lines[sL].n}:d${mi}`, ...base, field_type: 'due_date',
-      abstain: { value: d.text, reason: 'AMBIGUOUS', scope: `page ${page.page} line ${lines[sL].n}: labels ${[...new Set(ms.map((m) => m.label))].join(' | ')} could each own this date` },
+      abstain: { value: d.text, reason: 'AMBIGUOUS', scope: `labels ${[...new Set(ms.map((m) => m.label))].join(' | ')} could each own this date` },
     });
     if (left.length > 0) {
       if (distinct(left) > 1) { out.push(ambiguous(left)); return; }
