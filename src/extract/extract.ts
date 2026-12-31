@@ -34,6 +34,10 @@ import { findDates } from './dates';
  * assessment), is NOT attempted at all: it is not an assessment field, so it is neither proposed nor refused.
  * A single letter inside a longer label with an assessment name ("Lab A 10%") stays a weight.
  *
+ *  - topic (schedule forms): "Lecture|Lec|Class|Session|Unit|Module|Part|Chapter N: text" anywhere; under a schedule,
+ *    outline, calendar or course content heading also "3. Heat Transfer" and date-anchored rows ("Sep 9  Heat Transfer").
+ *    Rows about exams, quizzes, deadlines, holidays or breaks are not topics. The value is the text after the anchor.
+ *
  * Abstentions: AMBIGUOUS (two or more percentages or dates in one sentence) and
  * UNLABELLED_VALUE (a percentage with no grade context).
  */
@@ -138,6 +142,19 @@ const PCT_TRAILING = /^(.+?)\s+\(?(\d+(?:\.\d+)?\s*(?:%|percent))\)?$/i;
 const nearText = (lines: { text: string }[], i: number): string => lines.slice(Math.max(0, i - 2), i + 3).map((x) => x.text).join(' ');
 const TOPIC_HEADING = /\btopics?\b.*\b(?:lectures?|hours?|weeks?|sessions?)\b/i;
 const TOPIC_ROW = /^(\d{1,2})\.\s+([A-Za-z].*?)\s+(\d{1,2})$/;
+/** Headings that open a schedule, outline or topic list. Short lines only, so a sentence mentioning a schedule is not one. */
+const SCHEDULE_HEADING = /\b(?:schedule|calendar|outline|course\s+content|weekly\s+plan|lecture\s+topics?|course\s+plan|tentative)\b/i;
+/** Short headings of other sections: a schedule list ends there. */
+const OTHER_HEADING = /\b(?:polic(?:y|ies)|attendance|integrity|accommodations?|textbooks?|contact|office\s+hours|grad(?:e|ing)|assessment|evaluation|weights?)\b/i;
+const NUMBERED_TOPIC = /^(\d{1,2})\.\s+([A-Za-z][^%]*)$/;
+const LECTURE_TOPIC = /^(?:Lecture|Lec|Class|Session|Unit|Module|Part|Chapter)\.?\s+(\d{1,2})\s*[:.\u2010-\u2015-]\s*([A-Za-z][^%]*)$/i;
+const WEEKDAY = '(?:Mon|Tue|Tues|Wed|Thu|Thur|Thurs|Fri|Sat|Sun)(?:day|sday|nesday|rsday|urday)?';
+const NUMERIC_DAY = /^\d{1,2}\/\d{1,2}(?:\/\d{2,4})?(?![\d/])/;
+const LEADING_WEEKDAY = new RegExp(`^${WEEKDAY}\\.?,?\\s+`, 'i');
+/** Rows about assessments, deadlines or days off. They are never topics (assessments have their own fields). */
+const NON_TOPIC =
+  /\b(?:mid-?terms?|exams?|quiz(?:zes)?|tests?|finals?|due|deadlines?|holidays?|no\s+(?:class(?:es)?|lectures?)|(?:class(?:es)?|lectures?)\s+(?:cancel+ed|suspended)|cancel+ed|breaks?|recess|vacation|reading\s+week|homework|assignments?|labs?|projects?|presentations?|submi(?:t|ssion)s?|review\s+session)\b/i;
+const MAX_TOPIC_WORDS = 12;
 const MAX_LOOKBACK_LINES = 3;
 const MAX_LOOKAHEAD_LINES = 2;
 
@@ -168,16 +185,56 @@ function furnitureLines(doc: IngestedDoc): Map<number, Set<number>> {
 const labelLike = (t: string): boolean =>
   /\p{L}/u.test(t) && !/%/.test(t) && words(t) <= MAX_LABEL_WORDS && !/[.;!?]$/.test(t.trim()) && !(GRADING_HEADING.test(t) && !/\d/.test(t));
 
+const isShortHeading = (t: string): boolean => t !== '' && words(t) <= 6 && !/[.!?;]$/.test(t) && !/\d/.test(t);
+
+const plainText = (t: string): boolean => !/[.!?;]$/.test(t) && words(t) <= MAX_TOPIC_WORDS && !NON_TOPIC.test(t) && !ASSESSMENT_NAME.test(t) && !/\d\s*(?:%|percent)/.test(t);
+
+/** Text after a leading date (optionally with a weekday) on a schedule row, or null when the line is not date-anchored. */
+function dateRowTopic(text: string): string | null {
+  const body = text.replace(LEADING_WEEKDAY, '');
+  let end = 0;
+  const first = findDates(body)[0];
+  if (first && first.start === 0 && !first.labelNumberClash) end = first.end;
+  else {
+    const n = NUMERIC_DAY.exec(body);
+    if (n) end = n[0].length;
+  }
+  if (end === 0) return null;
+  const rest = body.slice(end).replace(/^[\s:,\u2010-\u2015-]+/, '');
+  // A second date (a range, or a deadline in the row) makes the row unreadable as one topic: never guess.
+  if (!/^[A-Za-z]/.test(rest) || rest.length < 3 || findDates(rest).length > 0 || NUMERIC_DAY.test(rest) || /\s\d{1,2}\/\d{1,2}\b/.test(rest)) return null;
+  return plainText(rest) ? rest.trim() : null;
+}
+
+/** Topic value for a row in a schedule-style form, or null. `sched` says a schedule heading is in force. */
+function scheduleTopic(text: string, sched: boolean): string | null {
+  const lec = LECTURE_TOPIC.exec(text);
+  if (lec) {
+    const v = lec[2].trim().replace(/\.$/, '');
+    return plainText(v) ? v : null;
+  }
+  if (!sched) return null;
+  const num = NUMBERED_TOPIC.exec(text);
+  if (num) return plainText(num[2].trim()) ? num[2].trim() : null;
+  return dateRowTopic(text);
+}
+
 /** Weights and topics in the forms the sentence reader does not handle. Only lines without a candidate are read. */
-function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, headingAt: boolean[]): Candidate[] {
+function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, headingAt: boolean[], schedulePrior: boolean): Candidate[] {
   const out: Candidate[] = [];
   const { lines } = page;
   let scheduleSeen = false;
+  let sched = schedulePrior;
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
     const text = l.text.trim();
     const base = { page: page.page, line: l.n };
     if (TOPIC_HEADING.test(text)) scheduleSeen = true;
+    if (isShortHeading(text)) {
+      if (SCHEDULE_HEADING.test(text)) sched = true;
+      else if (OTHER_HEADING.test(text)) sched = false;
+    }
+    if (TOPIC_HEADING.test(text)) sched = true;
     if (covered.has(l.n)) continue;
     const weight = (value: string, quote: string, first: number, id: string): Candidate =>
       headingAt[i]
@@ -209,6 +266,11 @@ function widenLines(page: IngestedDoc['pages'][number], covered: Set<number>, he
     const row = TOPIC_ROW.exec(text);
     if (row && scheduleSeen) {
       out.push({ id: `${page.page}:${l.n}:t`, ...base, field_type: 'topic', proposal: { field_type: 'topic', value: row[2].trim(), quote_text: text, page: page.page } });
+      continue;
+    }
+    const topic = scheduleTopic(text, sched);
+    if (topic !== null) {
+      out.push({ id: `${page.page}:${l.n}:t`, ...base, field_type: 'topic', proposal: { field_type: 'topic', value: topic, quote_text: text, page: page.page } });
     }
   }
   return out;
@@ -310,10 +372,13 @@ function widenDates(page: IngestedDoc['pages'][number], covered: Set<number>, fu
 export function extractCandidates(doc: IngestedDoc): Candidate[] {
   const out: Candidate[] = [];
   const furniture = furnitureLines(doc);
+  // A schedule heading on one page keeps governing rows on the following pages until another section heading.
+  let scheduleOpen = false;
   for (const page of doc.pages) {
     if (page.text_empty) continue;
     const lines = page.lines;
     const pageOut: Candidate[] = [];
+    const schedulePrior = scheduleOpen;
     const covered = new Set<number>();
     const single = new Map<number, Candidate[]>();
     const headingAt: boolean[] = [];
@@ -346,7 +411,12 @@ export function extractCandidates(doc: IngestedDoc): Candidate[] {
       if (own.length > 0) covered.add(l.n);
       pageOut.push(...own);
     }
-    const wide = [...widenLines(page, covered, headingAt), ...widenDates(page, covered, furniture.get(page.page) ?? new Set())];
+    for (const l of lines) {
+      if (!isShortHeading(l.text.trim())) continue;
+      if (SCHEDULE_HEADING.test(l.text)) scheduleOpen = true;
+      else if (OTHER_HEADING.test(l.text)) scheduleOpen = false;
+    }
+    const wide = [...widenLines(page, covered, headingAt, schedulePrior), ...widenDates(page, covered, furniture.get(page.page) ?? new Set())];
     // Stable merge by starting line: sentence candidates first, widened ones after them on the same line.
     out.push(...[...pageOut, ...wide].map((c, k) => ({ c, k })).sort((x, y) => x.c.line - y.c.line || x.k - y.k).map((x) => x.c));
   }

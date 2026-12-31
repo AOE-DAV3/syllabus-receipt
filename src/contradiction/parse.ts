@@ -17,6 +17,14 @@ const BASIS = /\b(based on [^.;]+|best \d+ of \d+|lowest [^.;]*?(?:dropped|exclu
 const DUE_LABEL = /^(.+?)\s+(?:(?:is|are|will be)\s+)?due\b/i;
 const TOPIC = /^(?:Week|Wk\.?)\s+(\d+)\s*(?:topics?)?\s*[:\-]\s*(.+?)\s*[.]?$/i;
 
+/**
+ * Topic identity is conservative. "Week N" keeps its label. "Lecture|Lec N", "Class N", "Session N", "Unit N",
+ * "Module N", "Part N" and "Chapter N" get their own namespaces ("lecture 3", "unit 3"), never aliased to each other
+ * or to weeks, so different numbers never contradict. Date-anchored rows, numbered list rows ("3. Heat") and unnumbered
+ * rows have no identity (null) and never contradict.
+ */
+const NUMBERED_TOPIC = /^(Lecture|Lec|Class|Session|Unit|Module|Part|Chapter)\.?\s+(\d+)\s*[:.\u2010-\u2015-]\s*(.+?)\s*[.]?$/i;
+
 function cleanLabel(raw: string): string {
   return normaliseLabel(raw.replace(HEADING_PREFIX, ''));
 }
@@ -50,6 +58,11 @@ export function parseDate(quote: string): ParsedDate | null {
 }
 
 export function parseTopic(quote: string): ParsedTopic | null {
+  const n = NUMBERED_TOPIC.exec(quote.trim());
+  if (n) {
+    const kind = n[1].toLowerCase() === 'lec' ? 'lecture' : n[1].toLowerCase();
+    return { label: `${kind} ${Number(n[2])}`, topic: n[3].toLowerCase().replace(/[\s.,;:]+$/g, '').replace(/\s+/g, ' ') };
+  }
   const m = TOPIC.exec(quote.trim());
   if (!m) return null;
   return { label: `week ${Number(m[1])}`, topic: m[2].toLowerCase().replace(/[\s.,;:]+$/g, '').replace(/\s+/g, ' ') };

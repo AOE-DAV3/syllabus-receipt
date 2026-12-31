@@ -15,6 +15,8 @@ import { parseDate, parseTopic, parseWeight } from './parse';
  *  - date: both carry a year and (month, day, year) differ, or neither carries a year and (month, day)
  *    differ. A year-less date vs a year-ful one is a precision difference and never a contradiction.
  *  - topic: normalised topics differ and neither contains the other (containment is a precision difference).
+ *    Topic labels are "week N", "lecture N", "unit N", "module N" and similar, each its own namespace (see parseTopic).
+ *    Date-anchored rows and unnumbered rows have no label and are never compared.
  * The detector never chooses a winner, merges, averages or edits earlier entries. It only appends.
  */
 export const COMPARED_FIELD_TYPES = ['assessment_weight', 'due_date', 'topic'] as const;

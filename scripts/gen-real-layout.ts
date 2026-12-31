@@ -157,6 +157,41 @@ const gradeScaleLayout: Row[][] = [
   ],
 ];
 
+// Schedule forms. Mimics a schedule table whose date cell and topic cell sit at separate x positions on one line,
+// a numbered lecture list, unit and module headings with text, and exam, holiday and deadline rows that are not topics.
+const scheduleLayout: Row[][] = [
+  [
+    plain(BANNER),
+    plain('ECE 0000 Fixture Course, schedule forms'),
+    plain('Tentative Schedule'),
+    [s('Sep 9', 50), s('Introduction to Signals', 150)],
+    [s('Mon Sep 16', 50), s('Linear Systems and Convolution', 150)],
+    [s('9/23', 50), s('Fourier Series', 150)],
+    [s('Sep 30', 50), s('Midterm Exam 1', 150)],
+    [s('Oct 14', 50), s('Thanksgiving holiday, no class', 150)],
+    [s('Oct 21', 50), s('Sampling and Aliasing', 150), s('Quiz 2 due', 400)],
+    [s('Oct 28 - Nov 1', 50), s('Filter Design', 200)],
+    [s('Nov 4', 50), s('Reading Break', 150)],
+    [s('Nov 11', 50), s('Z Transforms', 150)],
+  ],
+  [
+    plain('Course Content'),
+    plain('1. Heat Transfer Basics'),
+    plain('2. Conduction in Solids'),
+    plain('3. Final exam review'),
+    plain('Lecture 1: Course Overview'),
+    plain('Lec 2 - Signals and Systems'),
+    plain('Lecture 3'),
+    plain('Unit 2: Frequency Analysis'),
+    plain('Module 4 - Digital Filters'),
+    plain('Chapter 5'),
+    plain('Chapter 6: Stability and Feedback.'),
+    plain('Grading Policy'),
+    plain('1. Students must keep their own notes'),
+    [s('Nov 18', 50), s('Policy row after the schedule ended', 150)],
+  ],
+];
+
 async function main() {
   mkdirSync('tests/fixtures', { recursive: true });
   const files: [string, Row[][]][] = [
@@ -164,6 +199,7 @@ async function main() {
     ['REAL-LAYOUT-SYNTHETIC-formats', formatsLayout],
     ['REAL-LAYOUT-SYNTHETIC-columns', columnLayout],
     ['REAL-LAYOUT-SYNTHETIC-gradescale', gradeScaleLayout],
+    ['REAL-LAYOUT-SYNTHETIC-schedule', scheduleLayout],
   ];
   for (const [name, pages] of files) writeFileSync(`tests/fixtures/${name}.pdf`, await render(pages));
   console.log(`wrote ${files.length} fixtures`);
