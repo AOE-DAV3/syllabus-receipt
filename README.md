@@ -4,7 +4,7 @@ Upload a syllabus PDF and get back its assessment weights, due dates and weekly 
 
 ## Status
 
-Early prototype. It runs end to end on two synthetic documents. It has **not** been measured on real syllabi. `benchmark/real-20/README.md` says collection is in progress, and no real-document numbers exist yet. Live demo: not deployed yet (GitHub Pages not enabled; see Limits).
+Early prototype. It runs end to end on two synthetic documents. It has **not** been measured on real syllabi. `benchmark/real-20/README.md` says collection is in progress, and no real-document numbers exist yet. Live demo: [aoe-dav3.github.io/syllabus-receipt](https://aoe-dav3.github.io/syllabus-receipt/) (deployed via GitHub Pages from `main`).
 
 ## Run it
 
@@ -81,8 +81,8 @@ Per document: the contradictions PDF gives 41 attempted = 16 verified + 24 contr
 - **Verification limits.** Spans do not cross pages. Words hyphenated across line ends are not repaired. Year-less dates are verified as written. Year-less dates for the same label are compared with each other (`March 3` vs `March 10` is a contradiction), but a year-less date is never compared with a year-ful one.
 - **Repeated sentences are refused.** If the same quote occurs more than once on the page searched (or more than once across the document when the page is wrong), the verifier refuses with `AMBIGUOUS_MATCH` rather than choosing a location. This is deliberate: it never guesses a location, at the cost of refusing harmless repeats such as a grading sentence in a summary box.
 - **Line grouping is unproven on real PDFs.** `groupLines` joins text items with no separator and groups rows within 2 units of the first item's y. Word splits or baseline shifts in real PDFs would produce wrong text. The failure mode is a refusal (`QUOTE_NOT_IN_SOURCE`) and lower coverage, not a false verification, because the verifier checks against the same constructed text. Only the real-20 benchmark will show how often this happens.
-- **No browser smoke test.** The production build succeeds and the preview server serves the page and sample PDFs, but no reachable browser was available in the build sandbox. The pdf.js worker in the built app has not been exercised in a real browser. The same pipeline is covered by the Node tests.
-- **GitHub Pages is not deployed.** The source is at [AOE-DAV3/syllabus-receipt](https://github.com/AOE-DAV3/syllabus-receipt). Pages is not enabled: the agent's API call to enable it returned HTTP 403. The first run of the Deploy workflow (`.github/workflows/deploy.yml`) built successfully but failed at the `actions/deploy-pages@v4` step. To deploy, the repo owner sets Settings → Pages → Source to "GitHub Actions" and re-runs the Deploy workflow. The expected URL would be https://aoe-dav3.github.io/syllabus-receipt/ but it is unverified. The Vite base path is `/syllabus-receipt/`.
+- **Browser testing is minimal.** The deployed page has been confirmed in a browser to load the upload screen. Processing a PDF (upload or the sample buttons, which rely on the pdf.js worker in the built app) has not been confirmed in a browser. The same pipeline is covered by the Node tests.
+- **Deployment.** The source is at [AOE-DAV3/syllabus-receipt](https://github.com/AOE-DAV3/syllabus-receipt). The live demo at [https://aoe-dav3.github.io/syllabus-receipt/](https://aoe-dav3.github.io/syllabus-receipt/) is deployed by `.github/workflows/deploy.yml` on push to `main`. The workflow builds and publishes without running the tests first. The Vite base path is `/syllabus-receipt/`.
 
 ## AI-use disclosure
 
